@@ -1,4 +1,8 @@
+from __future__ import annotations
+
 import pygame
+
+from src.sistemas.recursos import carregar_imagem
 
 class ObjetoDeJogo:
 
@@ -6,7 +10,7 @@ class ObjetoDeJogo:
     #O modo se refere a como o retângulo é posicionado: center, topright, topleft, midtop, bottomright, bottomleft, midbottom, midright, midleft.
     #Os métodos e atributos possibilitam movimento, alterar a superfície e retângulo, e checar colisões com outros retângulos ou pontos
 
-    def __init__(self, pos_inicial:tuple[float,float], comprimento:float, altura:float, modo:str): #Os atributos não são privados, mas tomem cuidado ao mexer com eles
+    def __init__(self, pos_inicial:tuple[float,float], comprimento:float, altura:float, modo:str, caminho_sprite: str | None = None, redimensionar_sprite: bool = True,) -> None: #Os atributos não são privados, mas tomem cuidado ao mexer com eles
 
         self._pos_inicial:tuple[float,float] = pos_inicial
 
@@ -18,13 +22,35 @@ class ObjetoDeJogo:
 
         self._modo:str = modo
 
+        self._usando_sprite: bool = False
+
         self._surface:pygame.Surface = pygame.Surface((comprimento, altura))
+
+        if caminho_sprite is not None:
+            if redimensionar_sprite:
+                tamanho = (int(comprimento), int(altura))
+            else:
+                tamanho = None
+            self.definir_sprite(caminho_sprite, tamanho)
+
+
+    # Carrega o sprite e ajeita as dimensões
+    def definir_sprite(self, caminho_relativo: str, tamanho: tuple[int, int] | None = None) -> None:
+        self._surface = carregar_imagem(caminho_relativo, tamanho)
+        self._comprimento = self._surface.get_width()
+        self._altura = self._surface.get_height()
+        self._usando_sprite = True
+
 
     def get_surface(self) -> pygame.Surface: #Retorna a superfície para evitar alterá-la
 
         return self._surface
 
-    def fill_surface(self, cor:str) -> None: #Preenche a superfície com uma cor sólida
+    def fill_surface(self, cor:str | tuple[int, int, int]) -> None: #Preenche a superfície com uma cor sólida
+        # Se tiver com sprite do cache, cria uma superfícia própria antes de fazer o preenchimento
+        if self._usando_sprite:
+            self._surface = pygame.Surface((int(self._comprimento), int(self._altura)))
+            self._usando_sprite = False
 
         self._surface.fill(cor)
 
@@ -96,3 +122,4 @@ class ObjetoDeJogo:
 
             return bool(self.retangulo().collidepoint(rect_point))
 
+        return False
