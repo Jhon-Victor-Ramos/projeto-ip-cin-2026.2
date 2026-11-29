@@ -14,22 +14,27 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
         # para onde aquela fase leva (talvez, no pós-mvp, a gente não precise disso - pois o mapa seria aberto)
     if nome == "cad":
         return CenaPlaceholder(
-            estado, "CAD", "Fase 1: CAD (Empatize)", "Date-sim para achar Alex", "sd"
+            estado, "CAD", "Fase 1: CAD (Empatize)", "Date-sim para achar Alex", "sd",
+            caminho_sprite="sprites/personagens/Alex.png",
         )
     if nome == "sd":
         return CenaPlaceholder(
-            estado, "SD", "Fase 2: SD (Uns e Zeros)", "Portas lógicas e 3 circuitos até Stefan", "md"
+            estado, "SD", "Fase 2: SD (Uns e Zeros)", "Portas lógicas e 3 circuitos até Stefan", "md",
+            caminho_sprite = "sprites/personagens/Stefan.png",
         )
     if nome == "md":
         return CenaPlaceholder(
-            estado, "MD", "Fase 3: MD (A Fase Trivial)", "5 equações para libertar Nivan", "ip"
+            estado, "MD", "Fase 3: MD (A Fase Trivial)", "5 equações para libertar Nivan", "ip",
+            caminho_sprite = "sprites/personagens/Nivan.png",
         )
     if nome == "ip":
         return CenaPlaceholder(
-            estado, "IP", "Fase 4: IP (Epílogo à Programação)", "Plataforma e hackeando o jogo :O", "fim"
+            estado, "IP", "Fase 4: IP (Epílogo à Programação)", "Plataforma e hackeando o jogo :O", "fim",
+            caminho_sprite="sprites/personagens/Navin.png",
         )
     return CenaPlaceholder(
-        estado, "FIM", "VITÓRIAA!", "Todos os professores foram salvos (fim do MVP)\n\n\n(ah, aperta `ESC` para sair)", None
+        estado, "FIM", "VITÓRIAA!", "Todos os professores foram salvos (fim do MVP)", None,
+        caminho_sprite = "sprites/personagens/player_v1.png",
     )
 
 
