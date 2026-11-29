@@ -24,7 +24,7 @@ pip install -r requirements.txt
 
 3. Executa o jogo
 ```bash
-python src/main.py
+python main.py
 ```
 
 ## Metodologia ágil escolhida
