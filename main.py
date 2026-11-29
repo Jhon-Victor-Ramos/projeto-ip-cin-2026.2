@@ -12,6 +12,7 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
         # titulo da fase
         # subtítulo da fase
         # para onde aquela fase leva (talvez, no pós-mvp, a gente não precise disso - pois o mapa seria aberto)
+        # caminho do sprite (usa assim: caminho_sprite = "sprite/personagens/sprite.png")
     if nome == "cad":
         return CenaPlaceholder(
             estado, "CAD", "Fase 1: CAD (Empatize)", "Date-sim para achar Alex", "sd",
