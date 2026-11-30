@@ -1,4 +1,6 @@
 from .objeto_jogo import ObjetoDeJogo
+from __future__ import annotations
+import pygame
 
 class Jogador(ObjetoDeJogo): #Classe filha de Objeto de Jogo. Possui velocidades e um método para movimentação
 
@@ -13,6 +15,9 @@ class Jogador(ObjetoDeJogo): #Classe filha de Objeto de Jogo. Possui velocidades
         self._velocidade_pulo:float = velocidade_pulo #Note que um pulo para cima tem que usar a negação deste valor
 
         self._velocidade_vertical:float = 0
+
+        self._sprite_esquerda:pygame.Surface | None = None # inicializei como None pois se o jogo iniciar o 
+        self._sprite_direita:pygame.Surface | None = None
 
     def mover(self) -> None:
 
