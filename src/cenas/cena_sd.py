@@ -212,7 +212,7 @@ class CenaSD(CenaBase):
 
         self.paredes: list[Bloco] = self.criar_paredes()
         self.moveis: list[MovelLab] = self._cria_moveis(altura_bancada)
-        self.portoes: list[Portao] = self._criar_portoes(altura_passagem)
+        self.portoes: list[Portao] = self._cria_portao(altura_passagem)
         self.paineis: list[PainelCircuito] = self._criar_paineis()
         self.itens: list[ItemPorta] = self._criar_itens()
 
@@ -243,7 +243,7 @@ class CenaSD(CenaBase):
         # 3 fileiras com 2 mesas de comprimento
         for coluna_x in self._colunas_x:
             moveis.append( MovelLab( (coluna_x, self._topo_sala), self._largura_bancada, self._altura_bancada_baixo, COR_BANCADA, "Bancada do lab" ) )
-            moveis.append( MovelLab( (coluna_x, self._y_bancada_baixo), self._largura_bancada, self._altura_bancada_baixo, "Bancadaa" ) )
+            moveis.append( MovelLab( (coluna_x, self._y_bancada_baixo), self._largura_bancada, self._altura_bancada_baixo, COR_BANCADA, "Bancadaa" ) )
             return moveis
     
     def _cria_portao(self, altura_passagem: int) -> list[Portao]:
