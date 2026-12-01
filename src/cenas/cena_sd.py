@@ -90,7 +90,7 @@ class Portao(Bloco):
     TEMPO_ABERTURA_PORTAO = 0.45 # menos de meio segundo
 
     def __init__(self, pos_inicial: tuple[float,float], largura: float, altura: float, numero: int) -> None:
-        super.__init__(pos_inicial, largura, altura, "topleft")
+        super().__init__(pos_inicial, largura, altura, "topleft")
         self.numero: int = numero
         self.estado: str = "FECHADO" # máquina de estados, onde o portão responde ao estado que lhe foi atribuido: "FECHADO", "ABRINDO", "ABERTO"
         self.abertura: float = 0 # 0 é fechado e 1 é totalmente aberto
@@ -116,7 +116,7 @@ class Portao(Bloco):
 
         # fenda no chão que aparece mesmo depois do retângulo abrir
         fenda = pygame.Rect(rect.centerx - 8, rect.top, 16, rect.height)
-        pygame.draw.rect(tela, COR_FENDA_CHAO, fenda)
+        pygame.draw.rect(tela, COR_FENDA_CHAO, fenda, 2)
         pygame.draw.rect(tela, COR_METAL_ESCURO, 2)
 
         if self.estado == "ABERTO":
@@ -134,7 +134,7 @@ class Portao(Bloco):
         for y in range(barra.top + 4, barra.bottom - 6, espaco_entre_tracejados):
             y_fim = min(y + espaco_entre_tracejados - 4, barra.bottom - 4)
             pygame.draw.line(tela, COR_METAL_CLARO, (barra.left+4, y), (barra.right - 4, y_fim), 2)
-            pygame.draw.line(tela, COR_METAL_CLARO, (barra.right-4, y), (barra.right + 4, y_fim), 2)
+            pygame.draw.line(tela, COR_METAL_CLARO, (barra.right-4, y), (barra.left + 4, y_fim), 2)
 
         # Cor tipo um LED para indicar que o portão está travado
         cor_led = COR_LUZ_PORTAO_TRANCADO if self.estado == "FECHADO" else COR_LUZ_PORTAO_LIBERADO
@@ -213,7 +213,7 @@ class CenaSD(CenaBase):
         self.paredes: list[Bloco] = self.criar_paredes()
         self.moveis: list[MovelLab] = self._cria_moveis(altura_bancada)
         self.portoes: list[Portao] = self._cria_portao(altura_passagem)
-        self.paineis: list[PainelCircuito] = self._criar_paineis()
+        self.paineis: list[PainelCircuito] = self._criar_painel()
         self.itens: list[ItemPorta] = self._criar_itens()
 
     def criar_paredes(self) -> list[Bloco]:
@@ -244,14 +244,14 @@ class CenaSD(CenaBase):
         for coluna_x in self._colunas_x:
             moveis.append( MovelLab( (coluna_x, self._topo_sala), self._largura_bancada, self._altura_bancada_baixo, COR_BANCADA, "Bancada do lab" ) )
             moveis.append( MovelLab( (coluna_x, self._y_bancada_baixo), self._largura_bancada, self._altura_bancada_baixo, COR_BANCADA, "Bancadaa" ) )
-            return moveis
+        return moveis
     
     def _cria_portao(self, altura_passagem: int) -> list[Portao]:
         largura_portao = 24
         portoes: list[Portao] = []
         for index, coluna_x in enumerate(self._colunas_x, start=1):
             portao_x = coluna_x + (self._largura_bancada - largura_portao ) // 2
-            portoes.append( Portao( portao_x, self._y_portao ), largura_portao, altura_passagem, index )
+            portoes.append( Portao( (portao_x, self._y_portao), largura_portao, altura_passagem, index ) )
         return portoes
 
     def _criar_painel(self) -> list[PainelCircuito]:
