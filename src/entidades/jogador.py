@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+import pygame
+
 from .objeto_jogo import ObjetoDeJogo
 
 class Jogador(ObjetoDeJogo): #Classe filha de Objeto de Jogo. Possui velocidades e um método para movimentação
@@ -14,12 +18,38 @@ class Jogador(ObjetoDeJogo): #Classe filha de Objeto de Jogo. Possui velocidades
 
         self._velocidade_vertical:float = 0
 
-    def mover(self) -> None:
+        self._sprite_esquerda: pygame.Surface | None = None
+        self._sprite_direita: pygame.Surface | None = None
 
+
+    def definir_sprite(self, caminho_relativo: str, tamanho: tuple[int,int] | None = None, direcao_original: str = "esquerda") -> None:
+        super().definir_sprite(caminho_relativo, tamanho)
+        sprite_contrario = pygame.transform.flip(self._surface, True, False)
+
+        if direcao_original == "esquerda":
+            self._sprite_esquerda = self._surface
+            self._sprite_direita = sprite_contrario
+        else:
+            self._sprite_direita = self._surface
+            self._sprite_esquerda = sprite_contrario
+
+
+    def _atualiza_direcao(self) -> None:
+        if (not self._usando_sprite or self._sprite_esquerda is None or self._sprite_direita is None):
+            return
+
+        # olha para onde o jogador está andando e atualiza
+        if self._velocidade_horizontal > 0:
+            self._surface = self._sprite_direita
+        elif self._velocidade_horizontal < 0:
+            self._surface = self._sprite_esquerda
+
+    def mover(self) -> None:
+        self._atualiza_direcao()
         self._pos_atual = (self._pos_atual[0] + self._velocidade_horizontal, self._pos_atual[1] + self._velocidade_vertical)
 
     def mover_horizontal(self) -> None: #Método para movimentar apenas no eixo horizontal
-
+        self._atualiza_direcao()
         self._pos_atual = (self._pos_atual[0] + self._velocidade_horizontal, self._pos_atual[1])
 
     def mover_vertical(self) -> None: #Método para movimentar apenas no eixo vertical
