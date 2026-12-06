@@ -47,8 +47,8 @@ class CenaMD(CenaBase):
 
         #mensagem exibida pra orientar o jogador
         self.feedback = (
-            "Setas esquerda/dirireita: escolhem a operador | W/S ou Setas cima/baixo: escolhem a equacao | "
-            "ENTER: encaixar operação | BACKSPACE: devolver operação ao inventário"
+            "Setas ESQ/DIR: operador | W/S: equacao | "
+            "ENTER: encaixar | BACKSPACE: devolver"
         )
 
         #carrega a fonte uma vez no __init__ pra nao chamar no desenhar()
