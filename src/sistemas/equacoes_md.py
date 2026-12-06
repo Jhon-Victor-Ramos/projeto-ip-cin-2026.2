@@ -48,3 +48,14 @@ def todas_resolvidas(lista_equacoes):
         return True
 
     return False #Caso a lista recebida seja vazia, retorne falso
+
+def devolver_operador(equacao, disponiveis):
+    if equacao["atual"] is None:
+        return False
+    if equacao["resolvida"]:
+        return False
+
+    disponiveis.append(equacao["atual"])
+    equacao["atual"] = None
+    equacao["resolvida"] = False
+    return True
