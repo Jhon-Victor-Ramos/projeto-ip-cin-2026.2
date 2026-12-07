@@ -22,8 +22,8 @@ class Jogador(ObjetoDeJogo): #Classe filha de Objeto de Jogo. Possui velocidades
         self._sprite_direita: pygame.Surface | None = None
 
 
-    def definir_sprite(self, caminho_relativo: str, tamanho: tuple[int,int] | None = None, direcao_original: str = "esquerda") -> None:
-        super().definir_sprite(caminho_relativo, tamanho)
+    def definir_sprite(self, caminho_relativo: str, tamanho: tuple[int,int] | None = None, direcao_original: str = "esquerda", recortar_borda: bool = False) -> None:
+        super().definir_sprite(caminho_relativo, tamanho, recortar_borda=recortar_borda)
         sprite_contrario = pygame.transform.flip(self._surface, True, False)
 
         if direcao_original == "esquerda":
