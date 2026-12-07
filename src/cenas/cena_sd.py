@@ -226,8 +226,8 @@ class CenaSD(CenaBase):
         # Jogador nasce subindo pelo corredor da entrada (embaixo à esquerda)
         vel_caminhar = self.estado.atributos_jogador["velocidade_andar"]
         vel_pulo = self.estado.atributos_jogador["velocidade_pulo"]
-        self.jogador = Jogador((202, 515), 32, 38, "center", vel_caminhar, vel_pulo)
-        self.jogador.definir_sprite("sprites/personagens/player_v1.png", (32, 38))
+        self.jogador = Jogador((202, 515), 29, 46, "center", vel_caminhar, vel_pulo)
+        self.jogador.definir_sprite("sprites/personagens/player_v1.png", (29, 46), recortar_borda=True)
 
         # Stefan no fundo do laboratório (área à direita do 3º portão)
         self.stefan = ObjetoDeJogo(
