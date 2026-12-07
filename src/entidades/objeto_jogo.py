@@ -35,8 +35,9 @@ class ObjetoDeJogo:
 
 
     # Carrega o sprite e ajeita as dimensões
-    def definir_sprite(self, caminho_relativo: str, tamanho: tuple[int, int] | None = None) -> None:
-        self._surface = carregar_imagem(caminho_relativo, tamanho)
+    def definir_sprite(self, caminho_relativo: str, tamanho: tuple[int, int] | None = None, recortar_borda: bool = False) -> None:
+        tamanho_final = tamanho if tamanho is not None else (int(self._comprimento), int(self._altura))
+        self._surface = carregar_imagem(caminho_relativo, tamanho_final, recortar_borda=recortar_borda)
         self._comprimento = self._surface.get_width()
         self._altura = self._surface.get_height()
         self._usando_sprite = True
