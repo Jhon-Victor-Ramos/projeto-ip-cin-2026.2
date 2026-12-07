@@ -2,6 +2,7 @@ import pygame
 
 from src.cenas.cena_base import CenaBase, CenaPlaceholder, EstadoDoJogo
 from src.config import ALTURA_TELA, FPS, LARGURA_TELA, NOME_JOGO
+from src.cenas.cena_sd import CenaSD
 
 
 def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
@@ -19,10 +20,7 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
             caminho_sprite="sprites/personagens/Alex.png",
         )
     if nome == "sd":
-        return CenaPlaceholder(
-            estado, "SD", "Fase 2: SD (Uns e Zeros)", "Portas lógicas e 3 circuitos até Stefan", "md",
-            caminho_sprite = "sprites/personagens/Stefan.png",
-        )
+        return CenaSD(estado)
     if nome == "md":
         return CenaPlaceholder(
             estado, "MD", "Fase 3: MD (A Fase Trivial)", "5 equações para libertar Nivan", "ip",
