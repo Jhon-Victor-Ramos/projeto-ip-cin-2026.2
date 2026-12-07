@@ -16,9 +16,13 @@ CORES_PORTAS_MODAL: dict[str, tuple[int, int, int]] = {
     "NOT": (230, 100, 110),
 }
 
-COR_SINAL_ALTO = (80, 225, 130) # Sinal lógico 1 (energizado)
-COR_SINAL_BAIXO = (210, 85, 95) # Sinal lógico 0 (desligado)
-COR_SINAL_VAZIO = (95, 102, 120) # Fio ainda sem porta conectada
+COR_SINAL_ALTO = (80, 225, 130)  # Sinal lógico 1 (energizado)
+COR_SINAL_BAIXO = (210, 85, 95)  # Sinal lógico 0 (desligado)
+COR_SINAL_VAZIO = (95, 102, 120)  # Fio ainda sem porta conectada
+
+# Distância mínima em pixels para diferenciar um clique rápido de um arrasto
+DISTANCIA_MINIMA_ARRASTO = 6
+
 
 def avaliar_porta(tipo: str, entradas: list[int]) -> int:
     """Calcula a saída booleana de uma porta lógica a partir das entradas. É 0 ou 1."""
@@ -32,6 +36,7 @@ def avaliar_porta(tipo: str, entradas: list[int]) -> int:
         return entradas[0] ^ entradas[1]
     raise ValueError(f"Porta lógica desconhecida: {tipo}")
 
+
 def _cor_do_sinal(valor: int | None) -> tuple[int, int, int]:
     """Retorna a cor visual do pino conforme o nível lógico que está atualmente."""
     if valor == 1:
@@ -40,14 +45,17 @@ def _cor_do_sinal(valor: int | None) -> tuple[int, int, int]:
         return COR_SINAL_BAIXO
     return COR_SINAL_VAZIO
 
+
 @dataclass
 class SlotCircuito:
-    """É para represetanr um local vazio no circuito onde o jogador vai colocar a porta lógica"""
-    indice: int # Posição na ordem (0, 1, 2...)
-    aridade: int # Quantidade de entradas aceitas (1 para uma NOT, 2 para binárias)
-    fontes: tuple[str, ...] # Nomes dos sinais de entrada (ex.: ("A", "B") ou ("S0",))
-    pos_relativa: tuple[int, int] # É o centro do slot. É relativo ao canto superior esquerdo do modal
-    porta: str | None = None # Porta que está encaixada atualmente pelo jogador
+    """É para representar um local vazio no circuito onde o jogador vai colocar a porta lógica"""
+
+    indice: int  # Posição na ordem (0, 1, 2...)
+    qtd_entradas: int  # Quantidade de entradas aceitas (1 para uma NOT, 2 para binárias)
+    fontes: tuple[str, ...]  # Nomes dos sinais de entrada (ex.: ("A", "B") ou ("S0",))
+    pos_relativa: tuple[int, int]  # É o centro do slot. É relativo ao canto superior esquerdo do modal
+    porta: str | None = None  # Porta que está encaixada atualmente pelo jogador
+
 
 class CircuitoBooleano:
     """Faz o controle da lógica, dos eventos e da renderização do modal de um painel de SD"""
@@ -56,7 +64,16 @@ class CircuitoBooleano:
     ALTURA_MODAL = 430
     TAMANHO_SLOT = (104, 48)
 
-    def __init__( self, numero: int, titulo: str, entradas: dict[str, int], pos_entradas: dict[str, tuple[int, int]], slots: list[SlotCircuito], pos_saida: tuple[int, int], saida_esperada: int = 1 ) -> None:
+    def __init__(
+        self,
+        numero: int,
+        titulo: str,
+        entradas: dict[str, int],
+        pos_entradas: dict[str, tuple[int, int]],
+        slots: list[SlotCircuito],
+        pos_saida: tuple[int, int],
+        saida_esperada: int = 1,
+    ) -> None:
         self.numero = numero
         self.titulo = titulo
         self.entradas = entradas
@@ -66,8 +83,15 @@ class CircuitoBooleano:
         self.saida_esperada = saida_esperada
 
         self.slot_selecionado: int = 0
-        self.feedback: str = "Selecione um slot e encaixe para obter saída 1"
+        self.feedback: str = "Clique ou arraste as portas nos slots para obter saída 1"
         self.feedback_erro: bool = False
+
+        # Controle do arrasto das peças (tipo inventário do Minecraft)
+        self._arrastando_porta: str | None = None
+        self._arrasto_origem: tuple[str, int | None] | None = None  # ("inventario", None) ou ("slot", indice)
+        self._arrasto_pos_inicial: tuple[int, int] = (0, 0)
+        self._arrasto_ativo: bool = False
+        self._pos_mouse: tuple[int, int] = (0, 0)
 
         # Para carregar as fontes usadas somente dentro da interface do modal
         self._fonte_titulo = carregar_fonte(34)
@@ -81,7 +105,10 @@ class CircuitoBooleano:
         self._caixa = pygame.Rect(0, 0, self.LARGURA_MODAL, self.ALTURA_MODAL)
         self._caixa.center = (LARGURA_TELA // 2, ALTURA_TELA // 2)
 
-        # Pré-calcula os retângulos clicáveis (que vão servir para oos slots, botões de inventário e botão de teste, por exemplo)
+        # Botão X no canto superior direito para fechar o modal
+        self._rect_botao_fechar = pygame.Rect(self._caixa.right - 44, self._caixa.top + 12, 32, 32)
+
+        # Pré-calcula os retângulos clicáveis (slots, botões de inventário e botão de teste)
         self._rects_slots: list[pygame.Rect] = self._calcular_rects_slots()
         self._rects_botoes_portas: dict[str, pygame.Rect] = {}
         self._rect_botao_testar: pygame.Rect = pygame.Rect(0, 0, 0, 0)
@@ -126,7 +153,7 @@ class CircuitoBooleano:
             chave_saida = f"S{slot.indice}"
             valores_entrada = [sinais.get(origem) for origem in slot.fontes]
 
-            # Se o slot está vazio ou alguma entrada ainda não recebeu sinal, a saída fica vai ficar indefinida
+            # Se o slot está vazio ou alguma entrada ainda não recebeu sinal, a saída vai ficar indefinida
             if slot.porta is None or any(v is None for v in valores_entrada):
                 sinais[chave_saida] = None
             else:
@@ -135,20 +162,52 @@ class CircuitoBooleano:
         return sinais
 
     def devolver_portas(self, inventario: dict[str, int]) -> None:
-        """Devolve todas as peças encaixadas ao inventário para conseguir evitar de perder as peças quando cancelar"""
+        """Devolve todas as peças encaixadas (e qualquer peça no cursor) ao inventário para não perder peças ao fechar"""
+        if self._arrastando_porta is not None and self._arrasto_ativo:
+            inventario[self._arrastando_porta] = inventario.get(self._arrastando_porta, 0) + 1
+        self._limpar_arrasto()
+
         for slot in self.slots:
             if slot.porta is not None:
                 inventario[slot.porta] = inventario.get(slot.porta, 0) + 1
                 slot.porta = None
+
+    def _limpar_arrasto(self) -> None:
+        """Zera as variáveis de controle do arrasto"""
+        self._arrastando_porta = None
+        self._arrasto_origem = None
+        self._arrasto_ativo = False
+
+    def _cancelar_arrasto(self, inventario: dict[str, int]) -> None:
+        """Se o jogador estava segurando uma peça, devolve para o lugar de onde ela saiu"""
+        if self._arrastando_porta is None:
+            return
+
+        if self._arrasto_ativo:
+            if self._arrasto_origem is not None and self._arrasto_origem[0] == "slot":
+                indice_origem = self._arrasto_origem[1]
+                assert indice_origem is not None
+                if self.slots[indice_origem].porta is None:
+                    self.slots[indice_origem].porta = self._arrastando_porta
+                else:
+                    inventario[self._arrastando_porta] = inventario.get(self._arrastando_porta, 0) + 1
+            else:
+                inventario[self._arrastando_porta] = inventario.get(self._arrastando_porta, 0) + 1
+
+        self._limpar_arrasto()
+
+    def _porta_compativel_com_slot(self, tipo: str, slot: SlotCircuito) -> bool:
+        """Checa se a quantidade de entradas da porta bate com o slot (1 para NOT, 2 para o resto)"""
+        qtd_entradas_porta = 1 if tipo == "NOT" else 2
+        return qtd_entradas_porta == slot.qtd_entradas
 
     def _colocar_porta(self, tipo: str, inventario: dict[str, int]) -> None:
         """Tenta encaixar uma porta que está no inventário no slot que o jogador selecionou, validando os argumentos e o estoque"""
         slot = self.slots[self.slot_selecionado]
 
         # Valida a compatibilidade entre a quantidade de entradas da porta e também do slot
-        aridade_porta = 1 if tipo == "NOT" else 2
-        if aridade_porta != slot.aridade:
-            if slot.aridade == 1:
+        if not self._porta_compativel_com_slot(tipo, slot):
+            if slot.qtd_entradas == 1:
                 self.feedback = "Este slot tem 1 entrada: só aceita porta NOT."
             else:
                 self.feedback = "Porta NOT tem 1 entrada: use AND, OR ou XOR neste slot."
@@ -170,6 +229,55 @@ class CircuitoBooleano:
         inventario[tipo] -= 1
         slot.porta = tipo
         self.feedback = f"Porta {tipo} encaixada no Slot {slot.indice + 1}."
+        self.feedback_erro = False
+
+    def _soltar_porta_arrastada(self, pos: tuple[int, int], inventario: dict[str, int]) -> None:
+        """Decide o que acontece quando o jogador solta o botão do mouse depois de arrastar uma peça"""
+        assert self._arrastando_porta is not None
+        assert self._arrasto_origem is not None
+
+        tipo = self._arrastando_porta
+        origem_tipo, origem_indice = self._arrasto_origem
+        self._limpar_arrasto()
+
+        # Vê se soltou em cima de algum slot
+        slot_destino_idx: int | None = None
+        for indice, rect in enumerate(self._rects_slots):
+            if rect.collidepoint(pos):
+                slot_destino_idx = indice
+                break
+
+        # Se soltou fora de qualquer slot, devolve a peça para o inventário (serve pra tirar do slot arrastando)
+        if slot_destino_idx is None:
+            inventario[tipo] = inventario.get(tipo, 0) + 1
+            if origem_tipo == "slot":
+                self.feedback = f"Porta {tipo} devolvida ao inventário."
+                self.feedback_erro = False
+            return
+
+        slot_destino = self.slots[slot_destino_idx]
+        self.slot_selecionado = slot_destino_idx
+
+        # Se tentou soltar num slot que não aceita isso, avisa e devolve pra origem
+        if not self._porta_compativel_com_slot(tipo, slot_destino):
+            if slot_destino.qtd_entradas == 1:
+                self.feedback = "Este slot tem 1 entrada: só aceita porta NOT."
+            else:
+                self.feedback = "Porta NOT tem 1 entrada: use AND, OR ou XOR neste slot."
+            self.feedback_erro = True
+
+            if origem_tipo == "slot" and origem_indice is not None:
+                self.slots[origem_indice].porta = tipo
+            else:
+                inventario[tipo] = inventario.get(tipo, 0) + 1
+            return
+
+        # Se já tinha outra peça no slot de destino, devolve ela pro inventário antes de encaixar a nova
+        if slot_destino.porta is not None:
+            inventario[slot_destino.porta] = inventario.get(slot_destino.porta, 0) + 1
+
+        slot_destino.porta = tipo
+        self.feedback = f"Porta {tipo} encaixada no Slot {slot_destino.indice + 1}."
         self.feedback_erro = False
 
     def _remover_porta(self, indice_slot: int, inventario: dict[str, int]) -> None:
@@ -208,6 +316,9 @@ class CircuitoBooleano:
             if evento.key == pygame.K_TAB:
                 return "FECHAR"
 
+            # Se apertou alguma tecla no meio de um arrasto, devolve a peça antes pra não bugar o inventário
+            self._cancelar_arrasto(inventario)
+
             if evento.key in (pygame.K_LEFT, pygame.K_a, pygame.K_UP, pygame.K_w):
                 self.slot_selecionado = (self.slot_selecionado - 1) % len(self.slots)
             elif evento.key in (pygame.K_RIGHT, pygame.K_d, pygame.K_DOWN, pygame.K_s):
@@ -227,30 +338,82 @@ class CircuitoBooleano:
                 self._colocar_porta("NOT", inventario)
             return None
 
+        if evento.type == pygame.MOUSEMOTION:
+            self._pos_mouse = evento.pos
+            # Só ativa o modo arrasto quando o mouse mexer um pouquinho (se não mexer, conta como clique rápido)
+            if self._arrastando_porta is not None and not self._arrasto_ativo:
+                dx = evento.pos[0] - self._arrasto_pos_inicial[0]
+                dy = evento.pos[1] - self._arrasto_pos_inicial[1]
+                if abs(dx) >= DISTANCIA_MINIMA_ARRASTO or abs(dy) >= DISTANCIA_MINIMA_ARRASTO:
+                    self._arrasto_ativo = True
+                    # Tira a peça do lugar original assim que começa a arrastar
+                    if self._arrasto_origem is not None and self._arrasto_origem[0] == "slot":
+                        idx_origem = self._arrasto_origem[1]
+                        assert idx_origem is not None
+                        self.slots[idx_origem].porta = None
+                    else:
+                        inventario[self._arrastando_porta] -= 1
+            return None
+
         if evento.type == pygame.MOUSEBUTTONDOWN:
             pos = evento.pos
+            self._pos_mouse = pos
 
-            # Dos cliques em um slot: botão esquerdo seleciona e o botão direito remove a porta
+            # Clique no botão X no canto superior direito fecha o modal
+            if evento.button == 1 and self._rect_botao_fechar.collidepoint(pos):
+                return "FECHAR"
+
+            # Dos cliques em um slot: botão esquerdo seleciona (e prepara pra arrastar se tiver peça) e botão direito remove
             for indice, rect in enumerate(self._rects_slots):
                 if rect.collidepoint(pos):
                     self.slot_selecionado = indice
                     if evento.button == 3:
                         self._remover_porta(indice, inventario)
+                    elif evento.button == 1 and self.slots[indice].porta is not None:
+                        self._arrastando_porta = self.slots[indice].porta
+                        self._arrasto_origem = ("slot", indice)
+                        self._arrasto_pos_inicial = pos
+                        self._arrasto_ativo = False
                     return None
 
             if evento.button != 1:
                 return None
 
-            # Clique nos botões de portas do inventário
+            # Clique nos botões de portas do inventário (pode ser um clique rápido ou então arrastando)
             for tipo, rect in self._rects_botoes_portas.items():
                 if rect.collidepoint(pos):
-                    self._colocar_porta(tipo, inventario)
+                    if inventario.get(tipo, 0) <= 0:
+                        self.feedback = f"Sem porta {tipo} no inventário. Explore a sala para coletar."
+                        self.feedback_erro = True
+                        return None
+                    self._arrastando_porta = tipo
+                    self._arrasto_origem = ("inventario", None)
+                    self._arrasto_pos_inicial = pos
+                    self._arrasto_ativo = False
                     return None
 
             # Clique no botão TESTAR
             if self._rect_botao_testar.collidepoint(pos):
                 if self._testar_circuito():
                     return "RESOLVIDO"
+            return None
+
+        if evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
+            if self._arrastando_porta is None:
+                return None
+
+            # Se estava arrastando mesmo, solta a peça onde o mouse estiver
+            if self._arrasto_ativo:
+                self._soltar_porta_arrastada(evento.pos, inventario)
+                return None
+
+            # Se foi só um clique rápido sem arrastar, a peça encaixa direto no slot selecionado (se veio do inventário)
+            tipo = self._arrastando_porta
+            origem = self._arrasto_origem
+            self._limpar_arrasto()
+            if origem is not None and origem[0] == "inventario":
+                self._colocar_porta(tipo, inventario)
+            return None
 
         return None
 
@@ -265,7 +428,7 @@ class CircuitoBooleano:
         rect_slot = self._rects_slots[indice]
         return (rect_slot.right, rect_slot.centery)
 
-    def _desenhar_fio( self, tela: pygame.Surface, inicio: tuple[int, int], fim: tuple[int, int], valor: int | None) -> None:
+    def _desenhar_fio(self, tela: pygame.Surface, inicio: tuple[int, int], fim: tuple[int, int], valor: int | None) -> None:
         """Desenha a conexão num estilo de circuito impresso (linha reta, curva em L ou em Z)"""
         cor = _cor_do_sinal(valor)
         x_meio = (inicio[0] + fim[0]) // 2
@@ -282,6 +445,14 @@ class CircuitoBooleano:
         # Moldura principal do modal
         pygame.draw.rect(tela, (26, 28, 40), self._caixa, border_radius=12)
         pygame.draw.rect(tela, COR_DESTAQUE, self._caixa, 2, border_radius=12)
+
+        # Botão X no canto superior direito (fica mais claro quando o mouse passa em cima)
+        mouse_pos = pygame.mouse.get_pos()
+        cor_x = (225, 75, 85) if self._rect_botao_fechar.collidepoint(mouse_pos) else (165, 60, 70)
+        pygame.draw.rect(tela, cor_x, self._rect_botao_fechar, border_radius=6)
+        pygame.draw.rect(tela, COR_TEXTO, self._rect_botao_fechar, 2, border_radius=6)
+        surf_x = self._fonte_botao.render("X", True, COR_TEXTO)
+        tela.blit(surf_x, surf_x.get_rect(center=self._rect_botao_fechar.center))
 
         # O cabeçalho
         surf_titulo = self._fonte_titulo.render(self.titulo, True, COR_DESTAQUE)
@@ -301,7 +472,7 @@ class CircuitoBooleano:
         for slot, rect_slot in zip(self.slots, self._rects_slots):
             for idx_ent, origem in enumerate(slot.fontes):
                 p_inicio = self._ponto_origem_sinal(origem)
-                if slot.aridade == 1:
+                if slot.qtd_entradas == 1:
                     p_fim = (rect_slot.left, rect_slot.centery)
                 else:
                     deslocamento = -11 if idx_ent == 0 else 11
@@ -337,6 +508,14 @@ class CircuitoBooleano:
             cor_borda = COR_DESTAQUE if indice == self.slot_selecionado else COR_TEXTO
             espessura = 3 if indice == self.slot_selecionado else 2
 
+            # Se o jogador está arrastando uma peça por cima desse slot, destaca verde se couber ou vermelho se não couber
+            if self._arrasto_ativo and self._arrastando_porta is not None and rect_slot.collidepoint(mouse_pos):
+                if self._porta_compativel_com_slot(self._arrastando_porta, slot):
+                    cor_borda = COR_SINAL_ALTO
+                else:
+                    cor_borda = COR_SINAL_BAIXO
+                espessura = 3
+
             pygame.draw.rect(tela, cor_fundo, rect_slot, border_radius=6)
             pygame.draw.rect(tela, cor_borda, rect_slot, espessura, border_radius=6)
 
@@ -346,7 +525,7 @@ class CircuitoBooleano:
             tela.blit(surf_slot, surf_slot.get_rect(center=rect_slot.center))
 
             # Legenda discreta abaixo do slot indicando se espera 1 ou 2 entradas
-            legenda = "1 entrada" if slot.aridade == 1 else "2 entradas"
+            legenda = "1 entrada" if slot.qtd_entradas == 1 else "2 entradas"
             surf_leg = self._fonte_dica.render(legenda, True, COR_SECUNDARIA)
             tela.blit(surf_leg, surf_leg.get_rect(centerx=rect_slot.centerx, top=rect_slot.bottom + 6))
 
@@ -390,9 +569,19 @@ class CircuitoBooleano:
         tela.blit(surf_testar, surf_testar.get_rect(center=self._rect_botao_testar.center))
 
         # 8. Rodapé com atalhos
-        controles = "[1-4] ou Clique: encaixar  |  [BACKSPACE/Dir.]: remover  |  [TAB] Voltar"
+        controles = "[1-4] ou Clique/Arraste: encaixar  |  Arraste p/ fora ou Dir.: tirar  |  [X]/[TAB] Fechar"
         surf_ctrl = self._fonte_dica.render(controles, True, COR_SECUNDARIA)
         tela.blit(surf_ctrl, surf_ctrl.get_rect(centerx=self._caixa.centerx, bottom=self._caixa.bottom - 18))
+
+        # 9. Se estiver arrastando uma peça, desenha ela por cima de tudo seguindo o cursor
+        if self._arrasto_ativo and self._arrastando_porta is not None:
+            rect_flutuante = pygame.Rect(0, 0, *self.TAMANHO_SLOT)
+            rect_flutuante.center = self._pos_mouse
+            pygame.draw.rect(tela, CORES_PORTAS_MODAL[self._arrastando_porta], rect_flutuante, border_radius=6)
+            pygame.draw.rect(tela, COR_TEXTO, rect_flutuante, 2, border_radius=6)
+            surf_drag = self._fonte_pino.render(self._arrastando_porta, True, (16, 18, 24))
+            tela.blit(surf_drag, surf_drag.get_rect(center=rect_flutuante.center))
+
 
 def criar_circuito_sd(numero: int) -> CircuitoBooleano:
     """Aqui criam-se os 3 circuitos da Fase 2 (a de SD), calibrados às peças de cada zona."""
@@ -407,7 +596,7 @@ def criar_circuito_sd(numero: int) -> CircuitoBooleano:
             entradas={"A": 1, "B": 0},
             pos_entradas={"A": (130, 142), "B": (130, 214)},
             slots=[
-                SlotCircuito(indice=0, aridade=2, fontes=("A", "B"), pos_relativa=(365, 178)),
+                SlotCircuito(indice=0, qtd_entradas=2, fontes=("A", "B"), pos_relativa=(365, 178)),
             ],
             pos_saida=(610, 178),
             saida_esperada=1,
@@ -415,16 +604,16 @@ def criar_circuito_sd(numero: int) -> CircuitoBooleano:
 
     if numero == 2:
         # No segundo circuito, tem as seguintes peças: XOR, NOT e talvez um AND da Zona 1:
-        # A=1, B=1 -> [Slot 0 (2 ent.)] -> [Slot 1 (1 ent.)] -> Saída 1
-        # Solução é usar a porta XOR (que fica 1^1=0) seguida de NOT (que aí gera: ~0=1)
+            # A=1, B=1 -> [Slot 0 (2 ent.)] -> [Slot 1 (1 ent.)] -> Saída 1
+            # Solução é usar a porta XOR (que fica 1^1=0) seguida de NOT (que aí gera: ~0=1)
         return CircuitoBooleano(
             numero=2,
             titulo="Circuito 2: Portão 2 (Inversão)",
             entradas={"A": 1, "B": 1},
             pos_entradas={"A": (105, 142), "B": (105, 214)},
             slots=[
-                SlotCircuito(indice=0, aridade=2, fontes=("A", "B"), pos_relativa=(275, 178)),
-                SlotCircuito(indice=1, aridade=1, fontes=("S0",), pos_relativa=(465, 178)),
+                SlotCircuito(indice=0, qtd_entradas=2, fontes=("A", "B"), pos_relativa=(275, 178)),
+                SlotCircuito(indice=1, qtd_entradas=1, fontes=("S0",), pos_relativa=(465, 178)),
             ],
             pos_saida=(645, 178),
             saida_esperada=1,
@@ -441,9 +630,9 @@ def criar_circuito_sd(numero: int) -> CircuitoBooleano:
         entradas={"A": 1, "B": 0, "C": 1},
         pos_entradas={"A": (95, 118), "B": (95, 166), "C": (95, 232)},
         slots=[
-            SlotCircuito(indice=0, aridade=2, fontes=("A", "B"), pos_relativa=(255, 142)),
-            SlotCircuito(indice=1, aridade=1, fontes=("C",), pos_relativa=(255, 232)),
-            SlotCircuito(indice=2, aridade=2, fontes=("S0", "S1"), pos_relativa=(465, 186)),
+            SlotCircuito(indice=0, qtd_entradas=2, fontes=("A", "B"), pos_relativa=(255, 142)),
+            SlotCircuito(indice=1, qtd_entradas=1, fontes=("C",), pos_relativa=(255, 232)),
+            SlotCircuito(indice=2, qtd_entradas=2, fontes=("S0", "S1"), pos_relativa=(465, 186)),
         ],
         pos_saida=(645, 186),
         saida_esperada=1,
