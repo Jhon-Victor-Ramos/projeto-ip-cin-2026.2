@@ -69,7 +69,7 @@ def _criar_retangulo_operadores(operadores: list[str]) -> list[pygame.Rect]:
 
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
 #processar_eventos, atualizar, desenhar e trocar de cena pelo self.proxima_cena
-class CenaMD(Cena_base):
+class CenaMD(CenaBase):
     def __init__(self, estado: EstadoDoJogo) -> None:
         #inicia atributos base da cena predefinidos
         super().__init__(estado)
