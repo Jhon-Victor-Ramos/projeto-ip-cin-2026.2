@@ -63,7 +63,7 @@ def _criar_retangulo_operadores(operadores: list[str]) -> list[pygame.Rect]:
 
     for i in range(len(operadores)):
         x_btn = x_inicial + i * espaco_x
-        rects.append(pygame.Rect(x_btn, y_barra, LARGURA_BTN_OP, ALTURA_BTN_OP))
+        rects.append(pygame.Rect(x_btn, y_barra, LARGURA_BOTAO_OP, ALTURA_BOTAO_OP))
 
     return rects
 
