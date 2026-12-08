@@ -15,6 +15,13 @@ import pygame
 #CenaBase e EstadoDoJogo que é o que define o modelo a ser seguido
 from src.cenas.cena_base import CenaBase, EstadoDoJogo
 
+'''
+importa a padronização de config semelhante ao cena_sd 
+quanto ao tamanho da tela fiz de forma fixa que é como estava 
+fazendo antes, mandei mensagem perguntando se é necessário mudar
+'''
+from src.config import COR_DESTAQUE, COR_FUNDO, COR_SECUNDARIA, COR_TEXTO
+
 #funcoes da logica das 5 equacoes
 from src.sistemas.equacoes_md import (
     OPERADORES_INICIAIS,
@@ -27,10 +34,42 @@ from src.sistemas.equacoes_md import (
 #carrega fonte com cache em memoria pra não ter que ficar relendo o disco todo frame
 from src.sistemas.recursos import carregar_fonte
 
+#dimensões dos retângulos (BOTAO_OP = botão do operador)
+LARGURA_SLOT = 56
+ALTURA_SLOT = 36
+LARGURA_BOTAO_OP = 64
+ALTURA_BOTAO_OP = 38
+
+#cria o slot onde vai ficar cada equação com o pygame.rect no mesmo estilo de cena_sd
+def _criar_retangulo_slots(qtd_equacoes: int) -> list[pygame.Rect]: 
+    rects: list[pygame.Rect] = []
+    x_slot = 260 #eixo X em que vão ficar alinhados
+    y_inicial = 210 #onde começa
+    espaco_y = 52 #espaço definido entre eles
+
+    for i in range(qtd_equacoes):
+        y_slot = y_inicial + i * espaco_y
+        rects.append(pygame.Rect(x_slot, y_slot, LARGURA_SLOT, ALTURA_SLOT))
+
+    return rects
+
+#cria os botoes de operador no canto com o pygame.rect seguindo o estilo de cena_sd
+def _criar_retangulo_operadores(operadores: list[str]) -> list[pygame.Rect]:
+    rects: list[pygame.Rect] = []
+    #os 3 abaixo seguem a mesma logica da função de cima
+    x_inicial = 80
+    y_barra = 490
+    espaco_x = 76
+
+    for i in range(len(operadores)):
+        x_btn = x_inicial + i * espaco_x
+        rects.append(pygame.Rect(x_btn, y_barra, LARGURA_BTN_OP, ALTURA_BTN_OP))
+
+    return rects
 
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
 #processar_eventos, atualizar, desenhar e trocar de cena pelo self.proxima_cena
-class CenaMD(CenaBase):
+class CenaMD(Cena_base):
     def __init__(self, estado: EstadoDoJogo) -> None:
         #inicia atributos base da cena predefinidos
         super().__init__(estado)
@@ -45,11 +84,11 @@ class CenaMD(CenaBase):
         self.idx_op = 0
         self.idx_eq = 0
 
-        #mensagem exibida pra orientar o jogador
-        self.feedback = (
-            "Setas ESQ/DIR: operador | W/S: equacao | "
-            "ENTER: encaixar | BACKSPACE: devolver"
-        )
+        #mensagem exibida pra orientar o jogador 
+        self.feedback = [
+            "Setas ESQ/DIR ou CLIQUE: Operador | W/S ou clique no slot: Equação",
+            "Arraste para o slot ou apertar ENTER: Encaixar | Botao direito/BACKSPACE: Devolver",
+        ]
 
         #carrega a fonte uma vez no __init__ pra nao chamar no desenhar()
         self.fonte = carregar_fonte(26)
