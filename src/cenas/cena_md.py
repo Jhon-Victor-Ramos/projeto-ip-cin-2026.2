@@ -25,7 +25,7 @@ from src.sistemas.equacoes_md import (
 )
 
 #carrega fonte com cache em memoria pra não ter que ficar relendo o disco todo frame
-from src.sistemas.recursos import carregar_fonte
+from src.sistemas.recursos import carregar_fonte, carregar_imagem
 
 
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
@@ -34,6 +34,12 @@ class CenaMD(CenaBase):
     def __init__(self, estado: EstadoDoJogo) -> None:
         #inicia atributos base da cena predefinidos
         super().__init__(estado)
+
+        #cria a imagem da sala para colar na tela mais tarde dando espaço para o hud
+        self.janelinha = pygame.Surface((1024, 528))
+
+        #carrega o mapa da fase de md
+        self.mapa = carregar_imagem("mapas/fase MD.png")
 
         #cria uma lista nova com as 5 equacoes no estado inicial que é não resolvidas
         self.equacoes = criar_equacoes_md()
@@ -140,6 +146,11 @@ class CenaMD(CenaBase):
     def desenhar(self, tela: pygame.Surface) -> None:
         #limpa o frame anterior
         tela.fill((22, 24, 34))
+
+        #faz o desenho do mapa + jogador + livros para colar na tela
+        self.janelinha.fill('Black')
+        self.janelinha.blit(self.mapa, (-734, -1906))
+        tela.blit(self.janelinha, (0, 48))
 
         #monta as linhas separadas porque o pygame n quebra a linha com o '\n'
         linhas = [
