@@ -6,16 +6,13 @@ import pygame
 from src.config import PASTA_ASSETS_PROJETO
 
 # Para não ficar consumindo muito do pc (ele não acabar lendo e relendo o disco sempre), coloca o cache na memória
-_cache_imagens: dict[tuple[Path, tuple[int, int] | None], pygame.Surface] = {}
+_cache_imagens: dict[tuple[Path, tuple[int, int] | None, bool], pygame.Surface] = {}
 _cache_fontes: dict[tuple[Path | None, int], pygame.font.Font] = {}
 
 
-def carregar_imagem(
-    caminho_relativo: str,
-    tamanho: tuple[int, int] | None = None,
-) -> pygame.Surface:
+def carregar_imagem(caminho_relativo: str, tamanho: tuple[int, int] | None = None, recortar_borda: bool = False) -> pygame.Surface:
     caminho_completo = (PASTA_ASSETS_PROJETO / caminho_relativo).resolve()
-    chave = (caminho_completo, tamanho)
+    chave = (caminho_completo, tamanho, recortar_borda)
 
     if chave in _cache_imagens:
         return _cache_imagens[chave]
@@ -25,6 +22,12 @@ def carregar_imagem(
 
     # O convert_alpha() vai servir para converter a imagem uma vez só para o formato da janela, mas mantendo transparência
     imagem = pygame.image.load(str(caminho_completo)).convert_alpha()
+
+    # Para desconsiderar os espaços vazios dos sprites
+    if recortar_borda:
+        area_util = imagem.get_bounding_rect()
+        if area_util.width > 0 and area_util.height > 0:
+            imagem = imagem.subsurface(area_util).copy()
 
     if tamanho is not None:
         # scale vai manter os pixeis nítidos na pixel art
