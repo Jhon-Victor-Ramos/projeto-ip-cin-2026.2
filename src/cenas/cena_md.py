@@ -13,6 +13,7 @@ Peço perdão se os comentários deixarem tudo muito poluido
 import pygame
 
 #CenaBase e EstadoDoJogo que é o que define o modelo a ser seguido
+
 from src.cenas.cena_base import CenaBase, EstadoDoJogo
 
 #funcoes da logica das 5 equacoes
@@ -38,6 +39,9 @@ class CenaMD(CenaBase):
     def __init__(self, estado: EstadoDoJogo) -> None:
         #inicia atributos base da cena predefinidos
         super().__init__(estado)
+
+        #define que está no modo explorando no inicio da fase
+        self.modo = 'EXPLORANDO'
 
         #variaveis camerax e cameray que vão ser utilizadas mais tarde no desenhar
         self.camerax = 734
@@ -161,67 +165,69 @@ class CenaMD(CenaBase):
         #limpa o frame anterior
         tela.fill((22, 24, 34))
 
-        #faz o desenho do mapa + jogador + livros para colar na tela
-        self.janelinha.fill('Black')
+        if self.modo == 'EXPLORANDO': #Caso o modo seja o EXPLORANDO, so mostra o player e o mapa
+            #faz o desenho do mapa + jogador + livros para colar na tela
+            self.janelinha.fill('Black')
 
-        tela_pos = (0 - self.camerax, 0 - self.cameray)
+            tela_pos = (0 - self.camerax, 0 - self.cameray)
 
-        self.janelinha.blit(self.mapa, tela_pos)
+            self.janelinha.blit(self.mapa, tela_pos)
 
-        player_pos = self.jogador.retangulo().move(-self.camerax, -self.cameray)
-        self.janelinha.blit(self.jogador.get_surface(), player_pos) #desenhando o jogador
-        tela.blit(self.janelinha, (0, 48))
+            player_pos = self.jogador.retangulo().move(-self.camerax, -self.cameray)
+            self.janelinha.blit(self.jogador.get_surface(), player_pos) #desenhando o jogador
+            tela.blit(self.janelinha, (0, 48))
 
-        #monta as linhas separadas porque o pygame n quebra a linha com o '\n'
-        linhas = [
-            "FASE 3 - MD (A Sala de Nivan)", #titulo
-            self.feedback,
-            f"Operadores no inventário: {self.operadores_disponiveis}",
-        ]
+        elif self.modo == 'EQUACOES': #Caso o mood seja o EQUACOES, so mostra a parte de equacoes que vai ser construida por Juan
+            #monta as linhas separadas porque o pygame n quebra a linha com o '\n'
+            linhas = [
+                "FASE 3 - MD (A Sala de Nivan)", #titulo
+                self.feedback,
+                f"Operadores no inventário: {self.operadores_disponiveis}",
+            ]
 
-        if len(self.operadores_disponiveis) > 0: #se a quantidade de operadores disponiveis for maior que 0
-            op_atual = self.operadores_disponiveis[self.idx_op] #operador atual é igual ao indice selecioando dos disponiveis
-            linhas.append(f"Operador selecionado: [{op_atual}]") 
-        else:
-            linhas.append("Operador selecionado: [nenhum]") #se não tiver operadores
-
-        linhas.append("")
-
-        #o enumerate da o indice i e o dicionario da equação
-        for i, eq in enumerate(self.equacoes):
-            if i == self.idx_eq: #se o indice for igual ao com a equação selecionada coloca o marcador
-                marcador = "->"
+            if len(self.operadores_disponiveis) > 0: #se a quantidade de operadores disponiveis for maior que 0
+                op_atual = self.operadores_disponiveis[self.idx_op] #operador atual é igual ao indice selecioando dos disponiveis
+                linhas.append(f"Operador selecionado: [{op_atual}]") 
             else:
-                marcador = "  " #se não coloca o espaço para alinhar o texto nas demais
+                linhas.append("Operador selecionado: [nenhum]") #se não tiver operadores
 
-            if eq["atual"] is not None: #se ja tiver algum operador 
-                slot = eq["atual"] #mostra ele
-            else: 
-                slot = "?" #se não mostra "?"
+            linhas.append("")
 
-            if eq["resolvida"]: #se a equação estiver resolvida
-                estado_eq = "OK" #coloca o OK
-            else:
-                estado_eq = "FALSA" #se não coloca a mensagem "FALSA"
+            #o enumerate da o indice i e o dicionario da equação
+            for i, eq in enumerate(self.equacoes):
+                if i == self.idx_eq: #se o indice for igual ao com a equação selecionada coloca o marcador
+                    marcador = "->"
+                else:
+                    marcador = "  " #se não coloca o espaço para alinhar o texto nas demais
 
-            linhas.append(
-                f"{marcador} Eq {eq['id']}: {eq['antes']} [ {slot} ] {eq['depois']}  [{estado_eq}]"
-            ) #junta tudo em uma string só e joga na lista para printar na tela depois
+                if eq["atual"] is not None: #se ja tiver algum operador 
+                    slot = eq["atual"] #mostra ele
+                else: 
+                    slot = "?" #se não mostra "?"
 
-        #desenha cada linha uma abaixo da outra com a cordenada y
-        y = 32 
-        for linha in linhas:
-            surf = self.fonte.render(linha, True, (240, 240, 245)) 
-            ''' 
-            quanto ao surf: 
-            o self.fonte é a fonte predefinida de 26 no __init__
-            o .render é do pygame com o texto desenhado
-            a linha é a string que vai virar imagem
-            o True é pra deixar a letra bonita e suavizada
-            (240, 240, 245) é a cor (quase um branco total)
-            '''
-            tela.blit(surf, (36, y)) #coloca o surf na tela
-            y = y + 32
+                if eq["resolvida"]: #se a equação estiver resolvida
+                    estado_eq = "OK" #coloca o OK
+                else:
+                    estado_eq = "FALSA" #se não coloca a mensagem "FALSA"
+
+                linhas.append(
+                    f"{marcador} Eq {eq['id']}: {eq['antes']} [ {slot} ] {eq['depois']}  [{estado_eq}]"
+                ) #junta tudo em uma string só e joga na lista para printar na tela depois
+
+            #desenha cada linha uma abaixo da outra com a cordenada y
+            y = 32 
+            for linha in linhas:
+                surf = self.fonte.render(linha, True, (240, 240, 245)) 
+                ''' 
+                quanto ao surf: 
+                o self.fonte é a fonte predefinida de 26 no __init__
+                o .render é do pygame com o texto desenhado
+                a linha é a string que vai virar imagem 
+                o True é pra deixar a letra bonita e suavizada
+                (240, 240, 245) é a cor (quase um branco total)
+                '''
+                tela.blit(surf, (36, y)) #coloca o surf na tela
+                y = y + 32
 
     def _concluir_fase(self) -> None:
         if "MD" not in self.estado.fases_concluidas: #se for chamado mais de uma vez ele nao duplica as entradas
