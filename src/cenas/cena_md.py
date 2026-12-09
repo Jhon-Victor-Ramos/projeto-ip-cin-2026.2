@@ -25,7 +25,11 @@ from src.sistemas.equacoes_md import (
 )
 
 #carrega fonte com cache em memoria pra não ter que ficar relendo o disco todo frame
+#importa carregar_imagem
 from src.sistemas.recursos import carregar_fonte, carregar_imagem
+
+#importa a classe jogador
+from src.entidades.jogador import Jogador
 
 
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
@@ -34,6 +38,16 @@ class CenaMD(CenaBase):
     def __init__(self, estado: EstadoDoJogo) -> None:
         #inicia atributos base da cena predefinidos
         super().__init__(estado)
+
+        #variaveis camerax e cameray que vão ser utilizadas mais tarde no desenhar
+        self.camerax = 734
+        self.cameray = 1906
+
+        #adicionando jogador ao mapa
+        vel_caminhar = self.estado.atributos_jogador["velocidade_andar"]
+        vel_pulo = self.estado.atributos_jogador["velocidade_pulo"]
+        self.jogador = Jogador((self.camerax+512, self.cameray+264), 29, 46, "center", vel_caminhar, vel_pulo)
+        self.jogador.definir_sprite("sprites/personagens/player_v1.png", (58, 92), recortar_borda=True)
 
         #cria a imagem da sala para colar na tela mais tarde dando espaço para o hud
         self.janelinha = pygame.Surface((1024, 528))
@@ -149,7 +163,13 @@ class CenaMD(CenaBase):
 
         #faz o desenho do mapa + jogador + livros para colar na tela
         self.janelinha.fill('Black')
-        self.janelinha.blit(self.mapa, (-734, -1906))
+
+        tela_pos = (0 - self.camerax, 0 - self.cameray)
+
+        self.janelinha.blit(self.mapa, tela_pos)
+
+        player_pos = self.jogador.retangulo().move(-self.camerax, -self.cameray)
+        self.janelinha.blit(self.jogador.get_surface(), player_pos) #desenhando o jogador
         tela.blit(self.janelinha, (0, 48))
 
         #monta as linhas separadas porque o pygame n quebra a linha com o '\n'
