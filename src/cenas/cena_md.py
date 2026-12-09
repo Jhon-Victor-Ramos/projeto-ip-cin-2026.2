@@ -300,8 +300,8 @@ class CenaMD(CenaBase):
             quanto ao surf: 
             o self.fonte é a fonte predefinida de 26 no __init__
             o .render é do pygame com o texto desenhado
-            a linha é a string que vai virar imagem
-            o True é pra deixar a letra bonita e suavizada
+            a linha e a string que vai virar imagem
+            o true é pra deixar a letra bonita e suavizada apenas
             (240, 240, 245) é a cor (quase um branco total)
             '''
             tela.blit(surf, (36, y)) #coloca o surf na tela
