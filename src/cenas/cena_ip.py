@@ -39,17 +39,18 @@ class CenaIP(CenaBase):
         #O objeto Jogador da fase
         self._jogador:Jogador = criar_jogador()
 
-        #Uma lista de pisos: retângulos para colisão. O número qnt_pisos indica quantos deles são baseados em objetos do plano de fundo em si, e não precisam que uma plataforma seja desenhada sobre eles
-        self._info_piso:tuple[list[Bloco], int] = criar_lista_pisos()
-        self._pisos:list[Bloco] = self._info_piso[0]
-        self._qnt_piso_background:int = self._info_piso[1]
+        #Uma lista de pisos: retângulos para colisão. Quando recebe str, troca entre colocar ou não sprites extras, mudando self._colocar_sprite
+        self._pisos:list[Bloco | str] = criar_lista_pisos()
+        self._apenas_pisos:list[Bloco] = [piso for piso in self._pisos if isinstance(piso, Bloco)]
+        self._colocar_sprite:bool = True
 
         #'Lista' do pygame com todas as chaves atualmente pressionadas
         self._keys:pygame.key.ScancodeWrapper = pygame.key.get_pressed()
 
         #Sprite do jogador, do plano de fundo e das plataformas extras respectivamente
         self._jogador_sprite:pygame.Surface = carregar_imagem("sprites/personagens/player_v1.png", self._jogador.retangulo().size)
-        self._fundo_sprite = carregar_imagem("mapas/mapa ip parte 1.png", (1024, 576))
+        self._fundo_sprite = carregar_imagem("mapas/mapa_ip.png", None, True)
+        self._fundo_sprite = pygame.transform.scale_by(self._fundo_sprite, 2.5)
         self._piso_sprite = carregar_imagem("mapas/platform1.png")
 
         #Atributo para que o sprite do jogador mude de direção
@@ -82,6 +83,7 @@ class CenaIP(CenaBase):
             #Se o botão de interação foi solto, permitir que seja usado novamente (evitar ficar abrindo e fechando o menu)
             if event.type == pygame.KEYUP and event.__dict__['key'] == 101:
 
+                print(self._jogador.get_pos())
                 self._interagir_solto = True
 
         #Lidar com o movimento horizontal
@@ -121,7 +123,7 @@ class CenaIP(CenaBase):
                 self._jogador._velocidade_vertical = -1 * self._jogador._velocidade_pulo
 
             #Se um jogador estiver em cima de um chão, e sua velocidade for nula ou positiva (pra baixo), restaurar os pulos
-            if checar_chao(self._jogador, self._pisos) and self._jogador._velocidade_vertical >= 0:
+            if checar_chao(self._jogador, self._apenas_pisos) and self._jogador._velocidade_vertical >= 0:
                 self._qnt_pulo = self._qnt_pulo_max
             else: #Senão, somar força da gravidade à velocidade vertical
                 self._jogador._velocidade_vertical += self._gravidade * dt
@@ -131,11 +133,11 @@ class CenaIP(CenaBase):
 
             #Realizar o movimento horizontal e checar por colisões
             self._jogador.mover_horizontal()
-            checar_empurrar_horizontal(self._jogador, self._pisos)
+            checar_empurrar_horizontal(self._jogador, self._apenas_pisos)
 
             #Realizar o movimento vertical e checar por colisões
             self._jogador.mover_vertical()
-            checar_empurrar_vertical(self._jogador, self._pisos, True)
+            checar_empurrar_vertical(self._jogador, self._apenas_pisos, True)
 
             #Zerar input de movimentação para que o jogador pare quando os botões sejam soltos
             self._movimento_vertical = 0
@@ -155,13 +157,34 @@ class CenaIP(CenaBase):
                 self._jogador_sprite = pygame.transform.flip(self._jogador_sprite, True, False)
                 self._flip = True
 
-        #Colocar o plano de fundo na tela
-        tela.blit(self._fundo_sprite, (0,0))
+        #Lista com todos os elementos que devem ir na tela
+        elementos:list[tuple[pygame.Surface, pygame.rect.Rect]] = list() 
 
-        #Para os pisos além dos nativos ao plano de fundo, colocar na tela a imagem de uma plataforma
-        for piso in self._pisos[self._qnt_piso_background:]:
+        #Deslocamento para ajustar a câmera. Leva em consideração as posições inicial e atual do jogador
+        deslocamento:pygame.math.Vector2 = pygame.math.Vector2((self._jogador.get_pos()[0] - 200, self._jogador.get_pos()[1] - 504))
 
-            tela.blit(scale_bloco(self._piso_sprite, piso), piso.retangulo())
+        #Colocar o plano de fundo na lista
+        elementos.append((self._fundo_sprite, self._fundo_sprite.get_rect(topleft = (0,0))))
 
-        #Por o jogador na tela
-        tela.blit(self._jogador_sprite, self._jogador.retangulo())
+        #Para os pisos além dos nativos ao plano de fundo, colocar na lista a imagem de uma plataforma
+        for piso in self._pisos:
+
+            if isinstance(piso, str):
+
+                self._colocar_sprite = not self._colocar_sprite
+
+                continue
+
+            if self._colocar_sprite:
+
+                elementos.append((scale_bloco(self._piso_sprite, piso), piso.retangulo()))
+
+        #Por o jogador na lista
+        elementos.append((self._jogador_sprite, self._jogador.retangulo()))
+
+        pygame.draw.rect(tela, "#DFDFDF", pygame.rect.Rect((0,0), (10000, 10000)))
+
+        #Para cada elemento da lista, colocá-lo na tela, com o deslocamento
+        for elemento in elementos:
+
+            tela.blit(elemento[0], elemento[1].topleft - deslocamento)
