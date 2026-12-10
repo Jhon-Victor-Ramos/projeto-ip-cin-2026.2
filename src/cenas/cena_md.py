@@ -98,7 +98,7 @@ LIVROS_MD = {
     "roxo": (1680, 1840, 88, 128),
     "verde": (528, 2336, 88, 128),
     "rosa": (1880, 2360, 88, 128),
-    "vermelho": (1184, 1448, 88, 112),  #livro em cima da mesa (a mesa é sólida, então a interação é de longe)
+    "vermelho": (1184, 1448, 88, 112),
 }
 
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
@@ -109,7 +109,7 @@ class CenaMD(CenaBase):
         super().__init__(estado)
 
         #define que está no modo explorando no inicio da fase
-        self.modo = MODO_EXPLORANDO
+        self.modo = MODO_EXPLORANDO #talvez colocar uma conversa inicial com Nivan
 
         #cria as hitboxes: paredes + moveis (solidos) e livros (so interativos)
         self.blocos = self._criar_blocos()
