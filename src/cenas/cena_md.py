@@ -47,6 +47,9 @@ from src.sistemas.equacoes_md import (
 #importa carregar_imagem
 from src.sistemas.recursos import carregar_fonte, carregar_imagem
 
+#cores e tamanho da tela, os mesmos que a fase de sd usa
+from src.config import ALTURA_TELA, COR_DESTAQUE, COR_SECUNDARIA, COR_TEXTO, LARGURA_TELA
+
 #importa a classe jogador
 from src.entidades.jogador import Jogador
 
@@ -86,6 +89,9 @@ ENTRADA_CORREDOR_MD = 3264
 
 #segundos mostrando o nivan solto antes de ir pra proxima fase
 TEMPO_FINAL_MD = 2.5
+
+#altura da barra de cima (hud), igual na sd
+HUD_ALTURA = 48
 
 #hitbox dos livros, o jogador interage com E (nome: (x, y, largura, altura))
 LIVROS_MD = {
@@ -166,6 +172,8 @@ class CenaMD(CenaBase):
 
         #carrega a fonte uma vez no __init__ pra nao chamar no desenhar()
         self.fonte = carregar_fonte(26)
+        #fonte menor da barra de cima e da mensagem de baixo, igual na sd
+        self.fonte_hud = carregar_fonte(24)
 
     def _ajustar_indice_operador(self) -> None:
         #no futuro quando a lista mudar de tamnho evita pegar algum indice
@@ -238,19 +246,35 @@ class CenaMD(CenaBase):
         self.blocos.append(self.bloco_nivan)
 
     def _dica(self) -> str | None:
-        #texto que aparece no canto da tela (ou None)
-        if self.nivan_livre:
-            return "Nivan foi libertado!"
+        #texto do bloquinho azul de cima (ou None)
+        if self.nivan_livre: #quem avisa que ele foi libertado é a mensagem de baixo
+            return None
 
         if self._livro_perto() is not None:
-            return "Aperte E para ler o livro"
+            return "[E] Ler livro"
 
         if self._nivan_perto():
             if todas_resolvidas(self.equacoes): #a gaiola so abre com as 5 certas
-                return "Aperte E para libertar Nivan"
-            return "A gaiola está trancada: resolva todas as equações"
+                return "[E] Libertar Nivan!"
+            return "Gaiola trancada: resolva as 5 equações"
 
         return None
+
+    def _equacoes_resolvidas(self) -> int:
+        #quantas equações ja estao resolvidas
+        total = 0
+        for eq in self.equacoes:
+            if eq["resolvida"]:
+                total = total + 1
+        return total
+
+    def _mensagem_feedback(self) -> str:
+        #mensagem cinza de baixo da tela, muda conforme a fase anda
+        if self.nivan_livre:
+            return "Nivan foi libertado!"
+        if todas_resolvidas(self.equacoes):
+            return "Todas as equações resolvidas! Vá até Nivan e aperte [E]"
+        return "Leia os livros com [E] e resolva as 5 equações para libertar Nivan."
 
     def _atualizar_camera(self) -> None:
         #a camera tenta deixar o jogador no meio da janela
@@ -437,12 +461,10 @@ class CenaMD(CenaBase):
                     pygame.draw.rect(self.janelinha, (255, 220, 60), livro.retangulo().move(-camerax, -cameray), 2)
                 pygame.draw.rect(self.janelinha, (60, 255, 120), player_pos, 2)
 
-            texto_dica = self._dica() #aviso no canto da tela
-            if texto_dica is not None:
-                dica = self.fonte.render(texto_dica, True, (240, 240, 245))
-                self.janelinha.blit(dica, (10, 10))
-
             tela.blit(self.janelinha, (0, 48))
+
+            self._desenhar_hud(tela)
+            self._desenhar_dica(tela)
 
         elif self.modo == MODO_EQUACOES: #Caso o mood seja o EQUACOES, so mostra a parte de equacoes que vai ser construida por Juan
             #monta as linhas separadas porque o pygame n quebra a linha com o '\n'
@@ -495,6 +517,38 @@ class CenaMD(CenaBase):
                 '''
                 tela.blit(surf, (36, y)) #coloca o surf na tela
                 y = y + 32
+                
+    def _desenhar_hud(self, tela: pygame.Surface) -> None:
+        #barra de cima igual a da sd: progresso em azul na esquerda e os operadores na direita
+        pygame.draw.rect(tela, (16, 17, 24), (0, 0, LARGURA_TELA, HUD_ALTURA))
+
+        progresso = self.fonte_hud.render(
+            f"MD — Equações: {self._equacoes_resolvidas()}/{len(self.equacoes)}",
+            True,
+            COR_DESTAQUE,
+        )
+        tela.blit(progresso, (20, 14))
+
+        operadores = "   ".join(self.operadores_disponiveis)
+        texto_op = self.fonte_hud.render(f"Operadores:  {operadores}", True, COR_TEXTO)
+        tela.blit(texto_op, texto_op.get_rect(right=LARGURA_TELA - 20, centery=24))
+
+        #mensagem de feedback, cinza, no meio embaixo
+        mensagem = self.fonte_hud.render(self._mensagem_feedback(), True, COR_SECUNDARIA)
+        tela.blit(mensagem, mensagem.get_rect(centerx=LARGURA_TELA // 2, bottom=ALTURA_TELA - 26))
+
+    def _desenhar_dica(self, tela: pygame.Surface) -> None:
+        #o bloquinho azul com a dica, no meio logo embaixo da barra de cima (mesmo da sd)
+        dica = self._dica()
+        if dica is None:
+            return
+
+        surf = self.fonte.render(dica, True, COR_DESTAQUE)
+        rect = surf.get_rect(centerx=LARGURA_TELA // 2, top=HUD_ALTURA + 16)
+        fundo = rect.inflate(20, 10)
+        pygame.draw.rect(tela, (16, 17, 24), fundo, border_radius=6)
+        pygame.draw.rect(tela, COR_DESTAQUE, fundo, 1, border_radius=6)
+        tela.blit(surf, rect)
 
     def _concluir_fase(self) -> None:
         if "MD" not in self.estado.fases_concluidas: #se for chamado mais de uma vez ele nao duplica as entradas
