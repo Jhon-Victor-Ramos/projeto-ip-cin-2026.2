@@ -16,6 +16,10 @@ import pygame
 
 from src.cenas.cena_base import CenaBase, EstadoDoJogo
 
+#importa mecânicas de movimentação
+from src.sistemas.colisao import checar_empurrar_horizontal, checar_empurrar_vertical
+from src.sistemas.controles import teclado_baixo, teclado_cima, teclado_direita, teclado_esquerda
+
 #funcoes da logica das 5 equacoes
 from src.sistemas.equacoes_md import (
     OPERADORES_INICIAIS,
@@ -33,6 +37,10 @@ from src.sistemas.recursos import carregar_fonte, carregar_imagem
 from src.entidades.jogador import Jogador
 
 
+#nomes dos modos da sala: usar a constante evita erro de digitação
+MODO_EXPLORANDO = 'EXPLORANDO'
+MODO_EQUACOES = 'EQUACOES'
+
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
 #processar_eventos, atualizar, desenhar e trocar de cena pelo self.proxima_cena
 class CenaMD(CenaBase):
@@ -41,7 +49,7 @@ class CenaMD(CenaBase):
         super().__init__(estado)
 
         #define que está no modo explorando no inicio da fase
-        self.modo = 'EXPLORANDO'
+        self.modo = MODO_EXPLORANDO
 
         #variaveis camerax e cameray que vão ser utilizadas mais tarde no desenhar
         self.camerax = 734
@@ -106,66 +114,97 @@ class CenaMD(CenaBase):
 
     def processar_eventos(self, eventos: list[pygame.event.Event]) -> None:
         #faz os eventos no frame pelo main.py
-        for evento in eventos:
-            #se o jogador fizer algo que não for pressionar uma tecla ele só ignora e continua
-            if evento.type != pygame.KEYDOWN:
-                continue
 
-            #a navegação nos operadores
-            if len(self.operadores_disponiveis) > 0: #se os operadores disponiveis forem maior que 0
-                if evento.key == pygame.K_LEFT: #se teclar a tecla esquerda
-                    self.idx_op = self.idx_op - 1
-                    self._ajustar_indice_operador() #ele ja ajusta o operador
-                elif evento.key == pygame.K_RIGHT: #se teclar a tecla direita
-                    self.idx_op = self.idx_op + 1
-                    self._ajustar_indice_operador()
+        if self.modo == MODO_EQUACOES:
+            for evento in eventos:
+                #se o jogador fizer algo que não for pressionar uma tecla ele só ignora e continua
+                if evento.type != pygame.KEYDOWN:
+                    continue
 
-            #navegacao entre as 5 equacoes W/S ou as setas cima e baixo
-            if len(self.equacoes) > 0:
-                if evento.key == pygame.K_UP or evento.key == pygame.K_w:
-                    self.idx_eq = self.idx_eq - 1
-                    self._ajustar_indice_equacao()
-                elif evento.key == pygame.K_DOWN or evento.key == pygame.K_s:
-                    self.idx_eq = self.idx_eq + 1
-                    self._ajustar_indice_equacao()
+                #a navegação nos operadores
+                if len(self.operadores_disponiveis) > 0: #se os operadores disponiveis forem maior que 0
+                    if evento.key == pygame.K_LEFT: #se teclar a tecla esquerda
+                        self.idx_op = self.idx_op - 1
+                        self._ajustar_indice_operador() #ele ja ajusta o operador
+                    elif evento.key == pygame.K_RIGHT: #se teclar a tecla direita
+                        self.idx_op = self.idx_op + 1
+                        self._ajustar_indice_operador()
 
-            #processa o enter, se tudo ja foi resolvido avanca a fase. se não tenta encaixar o operador
-            if evento.key == pygame.K_RETURN: #se teclar o ententer
-                if todas_resolvidas(self.equacoes): #se ja tiver todas resolvidas
-                    self._concluir_fase() #conclui a fase
-                elif len(self.operadores_disponiveis) > 0: #se tiver operadores disponiveis
-                    eq = self.equacoes[self.idx_eq] #pega a equação selecionada
-                    op = self.operadores_disponiveis[self.idx_op] #pega o operador selecionado
+                #navegacao entre as 5 equacoes W/S ou as setas cima e baixo
+                if len(self.equacoes) > 0:
+                    if evento.key == pygame.K_UP or evento.key == pygame.K_w:
+                        self.idx_eq = self.idx_eq - 1
+                        self._ajustar_indice_equacao()
+                    elif evento.key == pygame.K_DOWN or evento.key == pygame.K_s:
+                        self.idx_eq = self.idx_eq + 1
+                        self._ajustar_indice_equacao()
 
-                    #quando tentar encaixar o operador, retorna (True/false, mensagem correspondente)
-                    ok, msg = tentar_encaixar_operador( #(06/12/2026) a variavel "ok" não está sendo usada ainda mas pode ser algum dia
-                        eq, op, self.operadores_disponiveis
-                    )
-                    self.feedback = msg
+                #processa o enter, se tudo ja foi resolvido avanca a fase. se não tenta encaixar o operador
+                if evento.key == pygame.K_RETURN: #se teclar o ententer
+                    if todas_resolvidas(self.equacoes): #se ja tiver todas resolvidas
+                        self._concluir_fase() #conclui a fase
+                    elif len(self.operadores_disponiveis) > 0: #se tiver operadores disponiveis
+                        eq = self.equacoes[self.idx_eq] #pega a equação selecionada
+                        op = self.operadores_disponiveis[self.idx_op] #pega o operador selecionado
 
-                    #caso algum operador seja removido da lista ele reajusta para não ter problema
-                    self._ajustar_indice_operador()
+                        #quando tentar encaixar o operador, retorna (True/false, mensagem correspondente)
+                        ok, msg = tentar_encaixar_operador( #(06/12/2026) a variavel "ok" não está sendo usada ainda mas pode ser algum dia
+                            eq, op, self.operadores_disponiveis
+                        )
+                        self.feedback = msg
 
-                    if todas_resolvidas(self.equacoes):
-                        self.feedback = "Todas resolvidas! Aperte ENTER para ir a IP."
+                        #caso algum operador seja removido da lista ele reajusta para não ter problema
+                        self._ajustar_indice_operador()
 
-            #devolve o operador da equacao selecionada para o inventário
-            elif evento.key == pygame.K_BACKSPACE:
-                eq = self.equacoes[self.idx_eq]
-                devolveu = devolver_operador(eq, self.operadores_disponiveis)
-                if devolveu:
-                    self.feedback = f"Operador devolvido da equacao {eq['id']}."
-                    self._ajustar_indice_operador()
+                        if todas_resolvidas(self.equacoes):
+                            self.feedback = "Todas resolvidas! Aperte ENTER para ir a IP."
+
+                #devolve o operador da equacao selecionada para o inventário
+                elif evento.key == pygame.K_BACKSPACE:
+                    eq = self.equacoes[self.idx_eq]
+                    devolveu = devolver_operador(eq, self.operadores_disponiveis)
+                    if devolveu:
+                        self.feedback = f"Operador devolvido da equacao {eq['id']}."
+                        self._ajustar_indice_operador()
 
     def atualizar(self, dt: float) -> None:
-        #aqui é para timer ou uma logica continua, por hora (06/12/2026) descenessário, por isso o pass
-        pass
+        #logica continua: andar é mexer, por isso fica aqui (tecla segurada = get_pressed)
+        if self.modo == MODO_EXPLORANDO:
+            teclas = pygame.key.get_pressed()
+            vel_x = 0.0
+            vel_y = 0.0
+
+            if teclado_esquerda(teclas):
+                vel_x = -self.jogador._velocidade_andar
+            elif teclado_direita(teclas):
+                vel_x = self.jogador._velocidade_andar
+
+            if teclado_cima(teclas):
+                vel_y = -self.jogador._velocidade_andar
+            elif teclado_baixo(teclas):
+                vel_y = self.jogador._velocidade_andar
+
+            if vel_x != 0 and vel_y != 0:
+                vel_x *= 0.7071
+                vel_y *= 0.7071
+
+            self.jogador._velocidade_horizontal = vel_x
+            self.jogador._velocidade_vertical = vel_y
+
+            #ainda não existem paredes na sala, então a lista de blocos fica vazia
+            blocos = []
+
+            self.jogador.mover_horizontal()
+            checar_empurrar_horizontal(self.jogador, blocos)
+
+            self.jogador.mover_vertical()
+            checar_empurrar_vertical(self.jogador, blocos, tem_gravidade=False)
 
     def desenhar(self, tela: pygame.Surface) -> None:
         #limpa o frame anterior
         tela.fill((22, 24, 34))
 
-        if self.modo == 'EXPLORANDO': #Caso o modo seja o EXPLORANDO, so mostra o player e o mapa
+        if self.modo == MODO_EXPLORANDO: #Caso o modo seja o EXPLORANDO, so mostra o player e o mapa
             #faz o desenho do mapa + jogador + livros para colar na tela
             self.janelinha.fill('Black')
 
@@ -177,7 +216,7 @@ class CenaMD(CenaBase):
             self.janelinha.blit(self.jogador.get_surface(), player_pos) #desenhando o jogador
             tela.blit(self.janelinha, (0, 48))
 
-        elif self.modo == 'EQUACOES': #Caso o mood seja o EQUACOES, so mostra a parte de equacoes que vai ser construida por Juan
+        elif self.modo == MODO_EQUACOES: #Caso o mood seja o EQUACOES, so mostra a parte de equacoes que vai ser construida por Juan
             #monta as linhas separadas porque o pygame n quebra a linha com o '\n'
             linhas = [
                 "FASE 3 - MD (A Sala de Nivan)", #titulo
