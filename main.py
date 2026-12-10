@@ -44,7 +44,7 @@ def main() -> None:
     clock = pygame.time.Clock()
 
     estado = EstadoDoJogo()
-    cena_atual: CenaBase = criar_cena("md", estado)
+    cena_atual: CenaBase = criar_cena("cad", estado)
     rodando = True
 
     while rodando:
