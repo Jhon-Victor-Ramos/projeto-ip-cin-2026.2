@@ -208,6 +208,10 @@ class CenaMD(CenaBase):
         for x, y, largura, altura in PAREDES_MD + MOVEIS_MD:
             #"topleft" quer dizer que (x, y) é o canto de cima à esquerda do bloco
             blocos.append(Bloco((x, y), largura, altura, "topleft"))
+
+        #agora transforma também todo livro em um bloco sólido
+        for nome, (x, y, largura, altura) in LIVROS_MD.items():
+            blocos.append(Bloco((x, y), largura, altura, "topleft"))
         return blocos
 
     def _criar_livros(self) -> dict[str, ObjetoDeJogo]:
@@ -380,14 +384,14 @@ class CenaMD(CenaBase):
 
             #esquerda/cima são negativos porque no pygame o y cresce para baixo e o x cresce para a direita
             if teclado_esquerda(teclas):
-                vel_x = -self.jogador._velocidade_andar
+                vel_x = -self.jogador._velocidade_andar - 2
             elif teclado_direita(teclas):
-                vel_x = self.jogador._velocidade_andar
+                vel_x = self.jogador._velocidade_andar + 2
 
             if teclado_cima(teclas):
-                vel_y = -self.jogador._velocidade_andar
+                vel_y = -self.jogador._velocidade_andar - 2
             elif teclado_baixo(teclas):
-                vel_y = self.jogador._velocidade_andar
+                vel_y = self.jogador._velocidade_andar + 2
 
             #na diagonal o jogador andaria mais rápido (Pitágoras), então multiplica por 0.7071 (= 1/raiz de 2)
             if vel_x != 0 and vel_y != 0:
