@@ -3,6 +3,14 @@ from src.entidades.jogador import Jogador
 from src.entidades.bloco import Bloco
 from src.entidades.objeto_jogo import ObjetoDeJogo
 
+class Portal(ObjetoDeJogo):
+
+    def __init__(self, pos_inicial:tuple[int,int], comprimento:int, altura:int, modo:str, nome:str, opcoes:list[str], caminho_sprite:str | None = None, redimensionar_sprite:bool = True) -> None:
+        super().__init__(pos_inicial, comprimento, altura, modo, caminho_sprite, redimensionar_sprite)
+        self._nome:str = nome
+        self._opcoes:list[str] = opcoes
+        self._utilizado:bool = False
+
 #Função para retornar o jogador 
 def criar_jogador() -> Jogador:
 
@@ -99,13 +107,15 @@ def criar_lista_pisos() -> list[Bloco | str]:
     return lista
 
 #Função para retornar lista com os retângulos de todos laptops para interação
-def criar_lista_portais() -> list[ObjetoDeJogo]:
+def criar_lista_portais() -> list[Portal]:
 
-    lista:list[ObjetoDeJogo] = list()
+    lista:list[Portal] = list()
 
-    lista.append(Bloco((180,5350), 135, 70, 'midbottom'))
+    lista.append(Portal((180,5350), 135, 70, 'midbottom', '0', ['+50% de velocidade!', '+25% força no pulo!']))
 
-    lista.append(Bloco((5468, 5350), 135, 70, 'midbottom'))
+    lista.append(Portal((5468, 5350), 135, 70, 'midbottom', '1', ['Pulo duplo!', 'Escalar paredes!']))
+
+    lista.append(Portal((6715, 360), 135, 70, 'midbottom', '2', ['DELETAR NAVIN!', 'Servir Navin...']))
 
     return lista
 

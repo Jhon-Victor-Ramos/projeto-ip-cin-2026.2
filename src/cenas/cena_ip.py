@@ -56,15 +56,14 @@ class CenaIP(CenaBase):
         #Atributo para que o sprite do jogador mude de direção
         self._flip:bool = True
 
-        #Menu bullshit
-        self._portais:list[ObjetoDeJogo] = criar_lista_portais()
+        #Atributos ligados aos portais e ao menu
+        self._portais:list[Portal] = criar_lista_portais()
         self._interagir_solto:bool = True
         self._menu_aberto:bool = False
+        self._portal_aberto_nome:str | None = None
 
-
-    def menu(self) -> None:
-
-        pass
+        #Atributo para caso o jogador escolha o walljump
+        self._pulo_parede:bool = False
 
 
     def processar_eventos(self, eventos: list[pygame.event.Event]) -> None:
@@ -86,6 +85,38 @@ class CenaIP(CenaBase):
                 print(self._jogador.get_pos())
                 self._interagir_solto = True
 
+            #Se o menu estiver aberto, checar pelo mouse para selecionar upgrades
+            if self._menu_aberto:
+
+                #Hitboxes das opções
+                caixa_1 = pygame.rect.Rect((132, 138), (360, 340))
+                caixa_2 = pygame.rect.Rect((532, 138), (360, 340))
+
+                #Se houver um click do mouse
+                if event.type == pygame.MOUSEBUTTONDOWN:
+
+                    if caixa_1.collidepoint(pygame.mouse.get_pos()):
+                        if self._portal_aberto_nome == '0' and self._portais[0]._utilizado == False:
+                            self._jogador._velocidade_andar *= 1.5
+                            self._portais[0]._utilizado = True
+
+                        if self._portal_aberto_nome == '1' and self._portais[1]._utilizado == False:
+                            self._qnt_pulo_max = 2
+                            self._portais[1]._utilizado = True
+
+                        self._menu_aberto = False
+
+                    elif caixa_2.collidepoint(pygame.mouse.get_pos()):
+                        if self._portal_aberto_nome == '0' and self._portais[0]._utilizado == False:
+                            self._jogador._velocidade_pulo *= 1.25
+                            self._portais[0]._utilizado = True    
+
+                        if self._portal_aberto_nome == '1' and self._portais[1]._utilizado == False:
+                            self._pulo_parede = True
+                            self._portais[1]._utilizado = True
+
+                        self._menu_aberto = False
+
         #Lidar com o movimento horizontal
         if teclado_direita(self._keys):
             self._movimento_horizontal = 1
@@ -104,7 +135,7 @@ class CenaIP(CenaBase):
         #Para cada portal (computador): se o jogador estiver colidindo com ele, pode abrir o menu 
         for portal in self._portais:
 
-            if portal.checar_colisao(self._jogador.retangulo()):
+            if portal.checar_colisao(self._jogador.retangulo()) and portal._utilizado == False:
 
                 if self._keys[pygame.K_e] and self._interagir_solto:
 
@@ -112,6 +143,12 @@ class CenaIP(CenaBase):
 
                     self._menu_aberto = not self._menu_aberto
 
+                    if self._menu_aberto:
+                        self._portal_aberto_nome = portal._nome
+                    else:
+                        self._portal_aberto_nome = None
+
+                    print(self._portal_aberto_nome)
 
     def atualizar(self, dt: float) -> None:
 
@@ -127,6 +164,22 @@ class CenaIP(CenaBase):
                 self._qnt_pulo = self._qnt_pulo_max
             else: #Senão, somar força da gravidade à velocidade vertical
                 self._jogador._velocidade_vertical += self._gravidade * dt
+
+            #Se o jogador tiver o walljump, checar se ele está encostado em uma parede para restaurar os pulos
+            if self._pulo_parede:
+                for piso in self._apenas_pisos:
+                    #Se o jogador estiver encostado numa parede, limitar a velocidade vertical de queda e restaurar pulos
+                    hitbox_esquerda = self._jogador.retangulo()
+                    hitbox_direita = hitbox_esquerda
+
+                    hitbox_esquerda.centerx -= 2
+                    hitbox_direita.centerx += 2
+
+                    if piso.checar_colisao(self._jogador.retangulo()):
+                        if self._jogador._velocidade_vertical > 10:
+                            self._jogador._velocidade_vertical = 10
+
+                        self._qnt_pulo = self._qnt_pulo_max
 
             #Lidar com a velocidade horizontal. A própria flag determina o sentido do movimento
             self._jogador._velocidade_horizontal = self._movimento_horizontal * self._jogador._velocidade_andar
@@ -188,3 +241,32 @@ class CenaIP(CenaBase):
         for elemento in elementos:
 
             tela.blit(elemento[0], elemento[1].topleft - deslocamento)
+
+
+        #Se o menu estiver aberto, desenhar a UI dele
+        if self._menu_aberto:
+
+            pygame.draw.rect(tela, COR_DESTAQUE, pygame.rect.Rect((112, 58), (800, 460)))
+
+            #For loop e if para achar o portal aberto
+            for portal in self._portais:
+                if portal._nome == self._portal_aberto_nome:
+
+                    #Fechar o menu após a escolha ser feita
+                    if portal._utilizado == False:
+
+                        #Carregar as fontes, renderizar o texto, e criar caixas individuais para cada upgrade
+                        fonte = carregar_fonte(40)
+                        fonte_grande = carregar_fonte(60)
+                        explicacao:pygame.Surface = fonte_grande.render('Selecione um dos upgrades!', True, COR_TEXTO)
+                        opcao_1:pygame.Surface = fonte.render(portal._opcoes[0], True, COR_TEXTO)
+                        opcao_2:pygame.Surface = fonte.render(portal._opcoes[1], True, COR_TEXTO)
+                        caixa_1 = pygame.rect.Rect((132, 138), (360, 340))
+                        caixa_2 = pygame.rect.Rect((532, 138), (360, 340))
+
+                        pygame.draw.rect(tela, "#48E88B", caixa_1)
+                        pygame.draw.rect(tela, "#48E88B", caixa_2)
+
+                        tela.blit(explicacao, explicacao.get_rect(center = (512, 100)))
+                        tela.blit(opcao_1, opcao_1.get_rect(center = (caixa_1.centerx, 450)))
+                        tela.blit(opcao_2, opcao_2.get_rect(center = (caixa_2.centerx, 450)))
