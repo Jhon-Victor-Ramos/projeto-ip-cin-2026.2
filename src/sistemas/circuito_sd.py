@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import pygame
 
 from src.config import ALTURA_TELA, COR_DESTAQUE, COR_SECUNDARIA, COR_TEXTO, LARGURA_TELA
-from src.sistemas.recursos import carregar_fonte
+from src.sistemas.recursos import carregar_fonte, carregar_imagem
 
 # Ordem fixa exibida nos botões na parte de baixo do modal (mapeei nas teclas de 1 até 4)
 ORDEM_PORTAS: tuple[str, ...] = ("AND", "OR", "XOR", "NOT")
@@ -22,6 +22,13 @@ COR_SINAL_VAZIO = (95, 102, 120)  # Fio ainda sem porta conectada
 
 # Distância mínima em pixels para diferenciar um clique rápido de um arrasto
 DISTANCIA_MINIMA_ARRASTO = 6
+
+def _escalar_proporcional(imagem: pygame.Surface, max_largura: int, max_altura: int) -> pygame.Surface:
+    """Redimensiona mantendo a proporção da pixel art dentro do retângulo limite."""
+    largura, altura = imagem.get_size()
+    fator = min(max_largura / largura, max_altura / altura)
+    novo_tamanho = (max(1, round(largura * fator)), max(1, round(altura * fator)))
+    return pygame.transform.scale(imagem, novo_tamanho)
 
 
 def avaliar_porta(tipo: str, entradas: list[int]) -> int:
@@ -98,7 +105,14 @@ class CircuitoBooleano:
         self._fonte_sub = carregar_fonte(22)
         self._fonte_pino = carregar_fonte(22)
         self._fonte_botao = carregar_fonte(20)
+        self._fonte_botao_menor = carregar_fonte(17)
         self._fonte_dica = carregar_fonte(18)
+
+        # Carrega os ícones das portas em assets/operadores/ já escalados pra slot e botão
+        self._icones_slot: dict[str, pygame.Surface] = {}
+        self._icones_botao: dict[str, pygame.Surface] = {}
+        self._icones_botao_apagado: dict[str, pygame.Surface] = {}
+        self._carregar_icones_portas()
 
         # Caixa principal ficar centralizada na tela
         # Todos os elementos internos dela usam coordenadas relativas a ela
@@ -114,6 +128,24 @@ class CircuitoBooleano:
         self._rect_botao_testar: pygame.Rect = pygame.Rect(0, 0, 0, 0)
         self._calcular_rects_barra_inferior()
 
+    def _carregar_icones_portas(self) -> None:
+        """Carrega os sprites das 4 portas lógicas para exibir nos slots e botões."""
+        for tipo in ORDEM_PORTAS:
+            caminho = f"operadores/{tipo.lower()}.png"
+            try:
+                img_crua = carregar_imagem(caminho, None, recortar_borda=True)
+            except FileNotFoundError:
+                continue
+
+            self._icones_slot[tipo] = _escalar_proporcional(img_crua, 34, 26)
+            icone_btn = _escalar_proporcional(img_crua, 28, 22)
+            self._icones_botao[tipo] = icone_btn
+
+            # Versão mais transparente pra quando o estoque daquela porta estiver zerado
+            icone_apagado = icone_btn.copy()
+            icone_apagado.set_alpha(95)
+            self._icones_botao_apagado[tipo] = icone_apagado
+
     def _calcular_rects_slots(self) -> list[pygame.Rect]:
         """Converte a posição relativa de cada slot em pygame.Rect na tela"""
         rects: list[pygame.Rect] = []
@@ -128,21 +160,21 @@ class CircuitoBooleano:
 
     def _calcular_rects_barra_inferior(self) -> None:
         """Para posicionar os 4 botões de portas e o botão 'TESTAR' alinhados na base do modal"""
-        largura_btn = 120
+        largura_btn = 128
         altura_btn = 44
-        espaco = 14
-        largura_testar = 150
+        espaco = 10
+        largura_testar = 152
         y_barra = self._caixa.top + 324
 
         # Centraliza tudo horizontalmente dentro da caixa do modal
-        largura_total = len(ORDEM_PORTAS) * largura_btn + (len(ORDEM_PORTAS) - 1) * espaco + 24 + largura_testar
+        largura_total = len(ORDEM_PORTAS) * largura_btn + (len(ORDEM_PORTAS) - 1) * espaco + 16 + largura_testar
         x_atual = self._caixa.centerx - largura_total // 2
 
         for tipo in ORDEM_PORTAS:
             self._rects_botoes_portas[tipo] = pygame.Rect(x_atual, y_barra, largura_btn, altura_btn)
             x_atual += largura_btn + espaco
 
-        self._rect_botao_testar = pygame.Rect(x_atual + 10, y_barra, largura_testar, altura_btn)
+        self._rect_botao_testar = pygame.Rect(x_atual + 6, y_barra, largura_testar, altura_btn)
 
     def calcular_sinais(self) -> dict[str, int | None]:
         """Para propagar os bits das entradas pelos slots em ordem e retornando o valor de cada fio"""
@@ -435,6 +467,17 @@ class CircuitoBooleano:
         pontos = [inicio, (x_meio, inicio[1]), (x_meio, fim[1]), fim]
         pygame.draw.lines(tela, cor, False, pontos, 3)
 
+    def _desenhar_conteudo_peca(self, tela: pygame.Surface, rect: pygame.Rect, tipo: str) -> None:
+        """Desenha o ícone + nome da porta dentro de um slot preenchido ou da peça sendo arrastada."""
+        icone = self._icones_slot.get(tipo)
+        if icone is not None:
+            tela.blit(icone, icone.get_rect(center=(rect.left + 26, rect.centery)))
+            surf_nome = self._fonte_botao.render(tipo, True, (16, 18, 24))
+            tela.blit(surf_nome, surf_nome.get_rect(center=(rect.left + 74, rect.centery)))
+        else:
+            surf_nome = self._fonte_pino.render(tipo, True, (16, 18, 24))
+            tela.blit(surf_nome, surf_nome.get_rect(center=rect.center))
+
     def desenhar(self, tela: pygame.Surface, inventario: dict[str, int]) -> None:
         """Renderiza a parte visual: o overlay escuro, o esquema elétrico vivo e os controles do painel"""
         # essa daqui eu usei um esqueleto que a IA gerou pois não consegui fazer e com pesquisa em fórum também! Já revisei e aparenta estar certo.
@@ -519,10 +562,11 @@ class CircuitoBooleano:
             pygame.draw.rect(tela, cor_fundo, rect_slot, border_radius=6)
             pygame.draw.rect(tela, cor_borda, rect_slot, espessura, border_radius=6)
 
-            texto_slot = slot.porta if slot.porta else "?"
-            cor_texto = (16, 18, 24) if slot.porta else COR_TEXTO
-            surf_slot = self._fonte_pino.render(texto_slot, True, cor_texto)
-            tela.blit(surf_slot, surf_slot.get_rect(center=rect_slot.center))
+            if slot.porta is not None:
+                self._desenhar_conteudo_peca(tela, rect_slot, slot.porta)
+            else:
+                surf_vazio = self._fonte_pino.render("?", True, COR_TEXTO)
+                tela.blit(surf_vazio, surf_vazio.get_rect(center=rect_slot.center))
 
             # Legenda discreta abaixo do slot indicando se espera 1 ou 2 entradas
             legenda = "1 entrada" if slot.qtd_entradas == 1 else "2 entradas"
@@ -560,8 +604,17 @@ class CircuitoBooleano:
 
             pygame.draw.rect(tela, cor_btn, rect, border_radius=6)
             pygame.draw.rect(tela, COR_TEXTO if qtd > 0 else (80, 86, 102), rect, 2, border_radius=6)
-            surf_btn = self._fonte_botao.render(f"[{idx}] {tipo} ({qtd})", True, cor_txt)
-            tela.blit(surf_btn, surf_btn.get_rect(center=rect.center))
+
+            icone_btn = self._icones_botao.get(tipo) if qtd > 0 else self._icones_botao_apagado.get(tipo)
+            if icone_btn is not None:
+                tela.blit(icone_btn, icone_btn.get_rect(center=(rect.left + 22, rect.centery)))
+                surf_topo = self._fonte_botao_menor.render(f"[{idx}] {tipo}", True, cor_txt)
+                surf_qtd = self._fonte_botao_menor.render(f"x{qtd}", True, cor_txt)
+                tela.blit(surf_topo, surf_topo.get_rect(center=(rect.left + 82, rect.top + 14)))
+                tela.blit(surf_qtd, surf_qtd.get_rect(center=(rect.left + 82, rect.top + 31)))
+            else:
+                surf_btn = self._fonte_botao.render(f"[{idx}] {tipo} ({qtd})", True, cor_txt)
+                tela.blit(surf_btn, surf_btn.get_rect(center=rect.center))
 
         pygame.draw.rect(tela, COR_SINAL_ALTO, self._rect_botao_testar, border_radius=6)
         pygame.draw.rect(tela, COR_TEXTO, self._rect_botao_testar, 2, border_radius=6)
@@ -579,8 +632,7 @@ class CircuitoBooleano:
             rect_flutuante.center = self._pos_mouse
             pygame.draw.rect(tela, CORES_PORTAS_MODAL[self._arrastando_porta], rect_flutuante, border_radius=6)
             pygame.draw.rect(tela, COR_TEXTO, rect_flutuante, 2, border_radius=6)
-            surf_drag = self._fonte_pino.render(self._arrastando_porta, True, (16, 18, 24))
-            tela.blit(surf_drag, surf_drag.get_rect(center=rect_flutuante.center))
+            self._desenhar_conteudo_peca(tela, rect_flutuante, self._arrastando_porta)
 
 
 def criar_circuito_sd(numero: int) -> CircuitoBooleano:
