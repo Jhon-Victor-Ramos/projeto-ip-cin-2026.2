@@ -1,5 +1,11 @@
 import pygame
 
+from imagens import (
+    carregar_cenarios,
+    carregar_personagens,
+    desenho,
+)
+
 largura = 1280
 altura = 720
 
@@ -30,6 +36,8 @@ def criar_dialogo(cenas, afinidades):
         "fonte_pequena": pygame.font.SysFont("arial", 22),
         "fonte_opcao": pygame.font.SysFont("arial", 24)
     }
+    estado["cenarios"] = carregar_cenarios()
+    estado["personagens"] = carregar_personagens()
 
     return estado
 
@@ -194,7 +202,7 @@ def desenhar_afinidade(tela, estado):
 
 
 def desenhar_dialogo(tela, estado):
-
+    desenho(tela, estado)
     cena = obter_cena(estado)
 
     pygame.draw.rect(
