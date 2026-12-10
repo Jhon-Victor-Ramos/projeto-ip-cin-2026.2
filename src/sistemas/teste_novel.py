@@ -16,7 +16,7 @@ altura = 720
 cor = (0, 0, 0)
 
 tela = pygame.display.set_mode((largura, altura))
-pygame.display.set_caption("Fase 1 - CAD")
+pygame.display.set_caption("FASE 1 - CAD")
 
 relogio = pygame.time.Clock()
 
