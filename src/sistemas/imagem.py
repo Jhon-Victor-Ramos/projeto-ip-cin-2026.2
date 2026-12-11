@@ -2,21 +2,23 @@ import pygame
 from pathlib import Path
 
 base = Path(__file__).resolve().parent
-arquivo = base / "assets"
+base_str = str(base)
+base_str = base_str[:-12]
+arquivo = Path(base_str) / "assets"
 
-l = 1280
-a = 720
+l = 1280 
+a = 720 
 
 cenarios = {
-    "entrada": "cenário/entrada.png.jpeg",
-    "copa": "cenário/copa.png.jpeg"
+    "entrada": "mapas/entrada.jpeg",
+    "copa": "mapas/copa.jpeg"
 }
 
 persona = {
-    "zelador": "personagens/zelador/zeladornormal",
-    "zeladorconstrangido": "personagens/zelador/zeladorconstrangido",
-    "zeladorenvergonhado": "personagens/zelador/zeladorenvergonhado",
-    "alex": "personagens/alex/alex"
+    "zelador": "sprites/personagens/cruzado",
+    "zeladorconstrangido": "sprites/personagens/zeladorconstrangido",
+    "zeladorenvergonhado": "sprites/personagens/zeladorenvergonhado",
+    "alex": "sprites/personagens/alexsilhouetta"
 }
 
 def localizar_imagem(caminho):
@@ -61,8 +63,8 @@ def carregar_personagens():
         caminho = arquivo / persona[nome]
         caminho = localizar_imagem(caminho)
         imagem = pygame.image.load(str(caminho)).convert_alpha()
-        # imagem.set_colorkey((255,255,255))
-        altura = 600
+        imagem.set_colorkey((0,0,0))
+        altura = 600 
         largura = int(imagem.get_width() * altura / imagem.get_height())
         imagem = pygame.transform.smoothscale(imagem, (largura, altura))
         personagens[nome] = imagem

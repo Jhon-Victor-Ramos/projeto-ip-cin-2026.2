@@ -17,9 +17,9 @@ cor_caixa2 = (139, 0, 0)
 cor_borda = (255, 255, 255)
 cor_texto = (255, 255, 255)
 
-caixa = pygame.Rect(40, 480, 1200, 200)
-caixa2 = pygame.Rect(40, 480, 1200, 200)
-caixa3 = pygame.Rect(120, 410, 300, 80)
+caixa = pygame.Rect(32, 384, 960, 160)
+caixa2 = pygame.Rect(32, 384, 960, 160)
+caixa3 = pygame.Rect(96, 328, 240, 64)
 
 
 def criar_dialogo(cenas, afinidades):
@@ -31,10 +31,10 @@ def criar_dialogo(cenas, afinidades):
         "indice": 0,
         "concluido": False,
         "proxima_fase": 0,
-        "fonte": pygame.font.SysFont("arial", 30),
-        "fonte_nome": pygame.font.SysFont("arial", 32),
-        "fonte_pequena": pygame.font.SysFont("arial", 22),
-        "fonte_opcao": pygame.font.SysFont("arial", 24)
+        "fonte": pygame.font.SysFont("arial", 24),
+        "fonte_nome": pygame.font.SysFont("arial", 27),
+        "fonte_pequena": pygame.font.SysFont("arial", 18),
+        "fonte_opcao": pygame.font.SysFont("arial", 19)
     }
     estado["cenarios"] = carregar_cenarios()
     estado["personagens"] = carregar_personagens()
@@ -137,7 +137,7 @@ def criar_botoes(opcoes):
 
         y = 333 - (len(opcoes) - 1 - i) * 68
 
-        botao = pygame.Rect(240, y, 800, 54)
+        botao = pygame.Rect(192, y//1.25, 640, 43)
 
         botoes.append(botao)
 
@@ -184,7 +184,7 @@ def desenhar_opcoes(tela, estado):
 
 def desenhar_afinidade(tela, estado):
 
-    y = 20
+    y = 16
 
     for personagem in estado["afinidades"]:
 
@@ -196,9 +196,9 @@ def desenhar_afinidade(tela, estado):
             cor_texto
         )
 
-        tela.blit(texto, (40, y))
+        tela.blit(texto, (32, y))
 
-        y += 35
+        y += 28
 
 
 def desenhar_dialogo(tela, estado):
@@ -254,9 +254,9 @@ def desenhar_dialogo(tela, estado):
 
     tela.blit(nome, posicao_nome)
 
-    linhas = quebrar_texto(texto, fonte, 1130)
+    linhas = quebrar_texto(texto, fonte, 904)
 
-    y = 515
+    y = 412
 
     for linha in linhas:
 
@@ -264,7 +264,7 @@ def desenhar_dialogo(tela, estado):
             linha, True, cor_texto
         )
 
-        tela.blit(texto_renderizado, (75, y))
+        tela.blit(texto_renderizado, (60, y))
 
         y += fonte.get_linesize()
 
@@ -286,7 +286,7 @@ def desenhar_dialogo(tela, estado):
 
     tela.blit(
         aviso,
-        (1205 - aviso.get_width(), 645)
+        (964 - aviso.get_width(), 516)
     )
 
     desenhar_opcoes(tela, estado)
