@@ -9,6 +9,7 @@ from src.cenas.tela_inicial import TelaInicial
 from src.cenas.cena_md import CenaMD
 from src.cenas.cena_sd import CenaSD
 from src.cenas.cena_ip import CenaIP
+from src.cenas.cena_cad import CenaCAD
 
 # Tocar a música de fundo do jogo
 def tocar_musica(nome_arquivo, volume = 1): # função que vai tocar as músicas de fundo
@@ -33,10 +34,7 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
         return TelaInicial(estado)
     if nome == "cad":
         tocar_musica("assets/trilha sonora/Fase 1.mp3.mpeg") # seleciona a musica a ser tocada
-        return CenaPlaceholder(
-            estado, "CAD", "Fase 1: CAD (Empatize)", "Date-sim para achar Alex", "sd",
-            caminho_sprite="sprites/personagens/Alex.png",
-        )
+        return CenaCAD(estado)
     if nome == "sd":
         tocar_musica("assets/trilha sonora/Fase 2.mp3.mpeg") # seleciona a musica a ser tocada
         return CenaSD(estado)
