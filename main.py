@@ -7,6 +7,12 @@ from src.cenas.cena_md import CenaMD
 
 from src.cenas.cena_sd import CenaSD
 
+def tocar_musica(nome_arquivo, volume = 1): # função que vai tocar as músicas de fundo
+
+    pygame.mixer.music.fadeout(500) # faz a musica anterior parar sem um corte brusco
+    pygame.mixer.music.load(nome_arquivo) # carrega o arquivo da musica
+    pygame.mixer.music.set_volume(volume) # define o volume da musica
+    pygame.mixer.music.play(-1) # o -1 serve para que a música toque em loop caso acabe
 
 def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
     # Instancia a cena pelo nome dela
@@ -18,19 +24,25 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
         # para onde aquela fase leva (talvez, no pós-mvp, a gente não precise disso - pois o mapa seria aberto)
         # caminho do sprite (usa assim: caminho_sprite = "sprite/personagens/sprite.png")
     if nome == "cad":
+        tocar_musica("assets/trilha sonora/Fase 1.mp3.mpeg") # seleciona a musica a ser tocada
         return CenaPlaceholder(
             estado, "CAD", "Fase 1: CAD (Empatize)", "Date-sim para achar Alex", "sd",
             caminho_sprite="sprites/personagens/Alex.png",
         )
     if nome == "sd":
+        tocar_musica("assets/trilha sonora/Fase 2.mp3.mpeg") # seleciona a musica a ser tocada
         return CenaSD(estado)
     if nome == "md":
+        tocar_musica("assets/trilha sonora/Fase 3.mp3.mpeg") # seleciona a musica a ser tocada
         return CenaMD(estado)
     if nome == "ip":
+        tocar_musica("assets/trilha sonora/Fase 4.mp3.mpeg") # seleciona a musica a ser tocada
         return CenaPlaceholder(
             estado, "IP", "Fase 4: IP (Epílogo à Programação)", "Plataforma e hackeando o jogo :O", "fim",
             caminho_sprite="sprites/personagens/Navin.png",
         )
+    
+    tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg")
     return CenaPlaceholder(
         estado, "FIM", "VITÓRIAA!", "Todos os professores foram salvos (fim do MVP)", None,
         caminho_sprite = "sprites/personagens/player_v1.png",
