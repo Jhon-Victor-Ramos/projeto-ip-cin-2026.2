@@ -23,6 +23,7 @@ import pygame
 #CenaBase e EstadoDoJogo que é o que define o modelo a ser seguido
 
 from src.cenas.cena_base import CenaBase, EstadoDoJogo
+from src.config import COR_DESTAQUE, COR_FUNDO, COR_SECUNDARIA, COR_TEXTO
 
 #bloco pras paredes e moveis, objeto de jogo pras hitboxes dos livros
 from src.entidades.bloco import Bloco
@@ -46,9 +47,6 @@ from src.sistemas.equacoes_md import (
 #carrega fonte com cache em memoria pra não ter que ficar relendo o disco todo frame
 #importa carregar_imagem
 from src.sistemas.recursos import carregar_fonte, carregar_imagem
-
-#cores e tamanho da tela, os mesmos que a fase de sd usa
-from src.config import ALTURA_TELA, COR_DESTAQUE, COR_SECUNDARIA, COR_TEXTO, LARGURA_TELA
 
 #importa a classe jogador
 from src.entidades.jogador import Jogador
@@ -90,9 +88,6 @@ ENTRADA_CORREDOR_MD = 3264
 #segundos mostrando o nivan solto antes de ir pra proxima fase
 TEMPO_FINAL_MD = 2.5
 
-#altura da barra de cima (hud), igual na sd
-HUD_ALTURA = 48
-
 #hitbox dos livros, o jogador interage com E (nome: (x, y, largura, altura))
 LIVROS_MD = {
     "azul": (584, 1832, 88, 128),
@@ -101,6 +96,37 @@ LIVROS_MD = {
     "rosa": (1880, 2360, 88, 128),
     "vermelho": (1184, 1448, 88, 112),
 }
+
+EQUACAO_POR_LIVRO: dict[str, int] = {
+    'azul': 0,
+    'roxo': 1,
+    'verde': 2,
+    'rosa': 3,
+    'vermelho': 4,
+}
+
+LARGURA_SLOT = 64
+ALTURA_SLOT = 42
+LARGURA_BTN_OP = 72
+ALTURA_BTN_OP = 42
+
+
+def _criar_rect_slot_ativo() -> pygame.Rect:
+    return pygame.Rect(480, 240, LARGURA_SLOT, ALTURA_SLOT)
+
+
+def _criar_rects_operadores(operadores: list[str]) -> list[pygame.Rect]:
+    retangulos: list[pygame.Rect] = []
+    x_inicial = 140
+    y_barra = 445
+    espaco_x = 88
+
+    for i in range(len(operadores)):
+        x_btn = x_inicial + i * espaco_x
+        retangulos.append(pygame.Rect(x_btn, y_barra, LARGURA_BTN_OP, ALTURA_BTN_OP))
+
+    return retangulos
+
 
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
 #processar_eventos, atualizar, desenhar e trocar de cena pelo self.proxima_cena
@@ -115,6 +141,8 @@ class CenaMD(CenaBase):
         #hitboxes: blocos solidos (paredes, moveis, livros) e os livros pra interagir
         self.blocos = self._criar_blocos()
         self.livros = self._criar_livros()
+
+        self.livro_ativo: str | None = None
 
         #nivan preso no meio do tapete, 108x151 pra ficar maior que o macaco
         self.nivan = ObjetoDeJogo((1248, 2176), 108, 151, "center", "sprites/personagens/nivan_preso.png")
@@ -165,15 +193,47 @@ class CenaMD(CenaBase):
         self.idx_eq = 0
 
         #mensagem exibida pra orientar o jogador
-        self.feedback = (
-            "Setas ESQ/DIR: operador | W/S: equacao | "
-            "ENTER: encaixar | BACKSPACE: devolver"
-        )
+        self.feedback = [
+            'Clique/arraste operador para o slot ou ENTER: encaixar',
+            'Botao direito/BACKSPACE: devolver | E: voltar para a sala',
+        ]
 
         #carrega a fonte uma vez no __init__ pra nao chamar no desenhar()
-        self.fonte = carregar_fonte(26)
-        #fonte menor da barra de cima e da mensagem de baixo, igual na sd
-        self.fonte_hud = carregar_fonte(24)
+        self.fonte = carregar_fonte(24)
+        self.fonte_slot = carregar_fonte(20)
+
+        self.rect_slot = _criar_rect_slot_ativo()
+        self.rects_ops = _criar_rects_operadores(self.operadores_disponiveis)
+
+        self.arrastando_op: str | None = None
+        self.arrasto_ativo = False
+        self.pos_inicial_mouse = (0, 0)
+        self.pos_mouse = (0, 0)
+
+    def _atualizar_rects_ops(self) -> None:
+        self.rects_ops = _criar_rects_operadores(self.operadores_disponiveis)
+
+    def _limpar_arrasto(self) -> None:
+        self.arrastando_op = None
+        self.arrasto_ativo = False
+
+    def _abrir_livro(self, nome_livro: str) -> None:
+        self.livro_ativo = nome_livro
+        self.idx_eq = EQUACAO_POR_LIVRO.get(nome_livro, 0)
+        self._limpar_arrasto()
+        self._atualizar_rects_ops()
+        eq = self.equacoes[self.idx_eq]
+        if eq['resolvida']:
+            self.feedback = [
+                f'Livro {nome_livro} (Eq {eq["id"]}) ja resolvido!',
+                'Aperte E para voltar para a sala.',
+            ]
+        else:
+            self.feedback = [
+                f'Livro {nome_livro} — Resolva a Eq {eq["id"]}.',
+                'Arraste para o slot ou ENTER: encaixar | Dir./BACKSPACE: devolver | E: sair',
+            ]
+        self.modo = MODO_EQUACOES
 
     def _ajustar_indice_operador(self) -> None:
         #no futuro quando a lista mudar de tamnho evita pegar algum indice
@@ -200,6 +260,24 @@ class CenaMD(CenaBase):
             self.idx_eq = quantidade - 1
         elif self.idx_eq >= quantidade:
             self.idx_eq = 0
+
+    def _aplicar_encaixe(self, eq: dict, op: str) -> None:
+        ok, msg = tentar_encaixar_operador(eq, op, self.operadores_disponiveis)
+        self._atualizar_rects_ops()
+        self._ajustar_indice_operador()
+
+        if todas_resolvidas(self.equacoes):
+            self.feedback = [
+                msg,
+                'Todas as 5 equacoes resolvidas! Aperte E para voltar e libertar Nivan.',
+            ]
+        elif ok:
+            self.feedback = [
+                msg,
+                'Equacao concluida! Aperte E para procurar outro livro ou libertar Nivan.',
+            ]
+        else:
+            self.feedback = [msg]
 
     def _criar_blocos(self) -> list[Bloco]:
         #cada tupla de PAREDES_MD e MOVEIS_MD vira um bloco
@@ -246,35 +324,22 @@ class CenaMD(CenaBase):
         self.blocos.append(self.bloco_nivan)
 
     def _dica(self) -> str | None:
-        #texto do bloquinho azul de cima (ou None)
-        if self.nivan_livre: #quem avisa que ele foi libertado é a mensagem de baixo
-            return None
+        #texto que aparece no canto da tela (ou None)
+        if self.nivan_livre:
+            return "Nivan foi libertado!"
 
-        if self._livro_perto() is not None:
-            return "[E] Ler livro"
+        livro = self._livro_perto()
+        if livro is not None:
+            idx = EQUACAO_POR_LIVRO.get(livro, 0)
+            status = 'resolvido' if self.equacoes[idx]['resolvida'] else 'pendente'
+            return f'Aperte E para abrir o livro {livro} ({status})'
 
         if self._nivan_perto():
             if todas_resolvidas(self.equacoes): #a gaiola so abre com as 5 certas
-                return "[E] Libertar Nivan!"
-            return "Gaiola trancada: resolva as 5 equações"
+                return "Aperte E para libertar Nivan"
+            return "A gaiola está trancada: resolva todas as equações"
 
         return None
-
-    def _equacoes_resolvidas(self) -> int:
-        #quantas equações ja estao resolvidas
-        total = 0
-        for eq in self.equacoes:
-            if eq["resolvida"]:
-                total = total + 1
-        return total
-
-    def _mensagem_feedback(self) -> str:
-        #mensagem cinza de baixo da tela, muda conforme a fase anda
-        if self.nivan_livre:
-            return "Nivan foi libertado!"
-        if todas_resolvidas(self.equacoes):
-            return "Todas as equações resolvidas! Vá até Nivan e aperte [E]"
-        return "Leia os livros com [E] e resolva as 5 equações para libertar Nivan."
 
     def _atualizar_camera(self) -> None:
         #a camera tenta deixar o jogador no meio da janela
@@ -313,68 +378,77 @@ class CenaMD(CenaBase):
                     self.mostrar_hitboxes = not self.mostrar_hitboxes
 
                 elif evento.key == pygame.K_e and not self.nivan_livre: #interage com o que estiver perto
-                    if self._livro_perto() is not None:
-                        self.modo = MODO_EQUACOES #abre a parte das equações (ainda a do Juan)
+                    livro = self._livro_perto()
+                    if livro is not None:
+                        self._abrir_livro(livro)
                     elif self._nivan_perto() and todas_resolvidas(self.equacoes):
                         self._libertar_nivan() #equações prontas e perto da gaiola
 
-        elif self.modo == MODO_EQUACOES: #elif pro mesmo E que abriu nao fechar logo em seguida
+        elif self.modo == MODO_EQUACOES:
+            eq_ativa = self.equacoes[self.idx_eq]
+
             for evento in eventos:
-                #se o jogador fizer algo que não for pressionar uma tecla ele só ignora e continua
-                if evento.type != pygame.KEYDOWN:
-                    continue
+                if evento.type == pygame.MOUSEBUTTONDOWN:
+                    self.pos_mouse = evento.pos
 
-                #E fecha as equações (esc nao serve, o main fecha o jogo)
-                if evento.key == pygame.K_e:
-                    self.modo = MODO_EXPLORANDO
-                    continue
+                    if evento.button == 1:
+                        for i, rect in enumerate(self.rects_ops):
+                            if rect.collidepoint(evento.pos):
+                                self.idx_op = i
+                                self.arrastando_op = self.operadores_disponiveis[i]
+                                self.pos_inicial_mouse = evento.pos
+                                self.arrasto_ativo = False
 
-                #a navegação nos operadores
-                if len(self.operadores_disponiveis) > 0: #se os operadores disponiveis forem maior que 0
-                    if evento.key == pygame.K_LEFT: #se teclar a tecla esquerda
-                        self.idx_op = self.idx_op - 1
-                        self._ajustar_indice_operador() #ele ja ajusta o operador
-                    elif evento.key == pygame.K_RIGHT: #se teclar a tecla direita
-                        self.idx_op = self.idx_op + 1
-                        self._ajustar_indice_operador()
+                    elif evento.button == 3:
+                        if self.rect_slot.collidepoint(evento.pos):
+                            if devolver_operador(eq_ativa, self.operadores_disponiveis):
+                                self.feedback = [f'Operador devolvido da Eq {eq_ativa["id"]}.']
+                                self._atualizar_rects_ops()
+                                self._ajustar_indice_operador()
 
-                #navegacao entre as 5 equacoes W/S ou as setas cima e baixo
-                if len(self.equacoes) > 0:
-                    if evento.key == pygame.K_UP or evento.key == pygame.K_w:
-                        self.idx_eq = self.idx_eq - 1
-                        self._ajustar_indice_equacao()
-                    elif evento.key == pygame.K_DOWN or evento.key == pygame.K_s:
-                        self.idx_eq = self.idx_eq + 1
-                        self._ajustar_indice_equacao()
+                elif evento.type == pygame.MOUSEMOTION:
+                    self.pos_mouse = evento.pos
+                    if self.arrastando_op is not None and not self.arrasto_ativo:
+                        dx = abs(evento.pos[0] - self.pos_inicial_mouse[0])
+                        dy = abs(evento.pos[1] - self.pos_inicial_mouse[1])
+                        if dx >= 6 or dy >= 6:
+                            self.arrasto_ativo = True
 
-                #processa o enter, se tudo ja foi resolvido avanca a fase. se não tenta encaixar o operador
-                if evento.key == pygame.K_RETURN: #se teclar o ententer
-                    if todas_resolvidas(self.equacoes): #se ja tiver todas resolvidas
-                        #a fase nao acaba aqui, volta pra sala pra libertar o nivan
+                elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 1:
+                    if self.arrastando_op is not None:
+                        op = self.arrastando_op
+                        foi_arrasto = self.arrasto_ativo
+                        self._limpar_arrasto()
+
+                        if foi_arrasto and self.rect_slot.collidepoint(evento.pos):
+                            self._aplicar_encaixe(eq_ativa, op)
+
+                elif evento.type == pygame.KEYDOWN:
+                    if evento.key == pygame.K_e:
+                        self._limpar_arrasto()
+                        self.livro_ativo = None
                         self.modo = MODO_EXPLORANDO
-                    elif len(self.operadores_disponiveis) > 0: #se tiver operadores disponiveis
-                        eq = self.equacoes[self.idx_eq] #pega a equação selecionada
-                        op = self.operadores_disponiveis[self.idx_op] #pega o operador selecionado
+                        continue
 
-                        #quando tentar encaixar o operador, retorna (True/false, mensagem correspondente)
-                        ok, msg = tentar_encaixar_operador( #(06/12/2026) a variavel "ok" não está sendo usada ainda mas pode ser algum dia
-                            eq, op, self.operadores_disponiveis
-                        )
-                        self.feedback = msg
+                    if len(self.operadores_disponiveis) > 0:
+                        if evento.key == pygame.K_LEFT:
+                            self.idx_op = self.idx_op - 1
+                            self._ajustar_indice_operador()
+                        elif evento.key == pygame.K_RIGHT:
+                            self.idx_op = self.idx_op + 1
+                            self._ajustar_indice_operador()
 
-                        #caso algum operador seja removido da lista ele reajusta para não ter problema
-                        self._ajustar_indice_operador()
+                    if evento.key == pygame.K_RETURN:
+                        if len(self.operadores_disponiveis) > 0:
+                            op = self.operadores_disponiveis[self.idx_op]
+                            self._aplicar_encaixe(eq_ativa, op)
 
-                        if todas_resolvidas(self.equacoes):
-                            self.feedback = "Todas resolvidas! Aperte ENTER, volte para a sala e liberte Nivan."
-
-                #devolve o operador da equacao selecionada para o inventário
-                elif evento.key == pygame.K_BACKSPACE:
-                    eq = self.equacoes[self.idx_eq]
-                    devolveu = devolver_operador(eq, self.operadores_disponiveis)
-                    if devolveu:
-                        self.feedback = f"Operador devolvido da equacao {eq['id']}."
-                        self._ajustar_indice_operador()
+                    elif evento.key == pygame.K_BACKSPACE:
+                        devolveu = devolver_operador(eq_ativa, self.operadores_disponiveis)
+                        if devolveu:
+                            self.feedback = [f'Operador devolvido da Eq {eq_ativa["id"]}.']
+                            self._atualizar_rects_ops()
+                            self._ajustar_indice_operador()
 
     def atualizar(self, dt: float) -> None:
         #depois de libertar o nivan espera um pouco e conclui a fase
@@ -427,7 +501,7 @@ class CenaMD(CenaBase):
 
     def desenhar(self, tela: pygame.Surface) -> None:
         #limpa o frame anterior
-        tela.fill((22, 24, 34))
+        tela.fill(COR_FUNDO)
 
         if self.modo == MODO_EXPLORANDO: #Caso o modo seja o EXPLORANDO, so mostra o player e o mapa
             #faz o desenho do mapa + jogador + livros para colar na tela
@@ -461,94 +535,73 @@ class CenaMD(CenaBase):
                     pygame.draw.rect(self.janelinha, (255, 220, 60), livro.retangulo().move(-camerax, -cameray), 2)
                 pygame.draw.rect(self.janelinha, (60, 255, 120), player_pos, 2)
 
+            texto_dica = self._dica() #aviso no canto da tela
+            if texto_dica is not None:
+                dica = self.fonte.render(texto_dica, True, (240, 240, 245))
+                self.janelinha.blit(dica, (10, 10))
+
             tela.blit(self.janelinha, (0, 48))
 
-            self._desenhar_hud(tela)
-            self._desenhar_dica(tela)
-
         elif self.modo == MODO_EQUACOES: #Caso o mood seja o EQUACOES, so mostra a parte de equacoes que vai ser construida por Juan
-            #monta as linhas separadas porque o pygame n quebra a linha com o '\n'
+            eq = self.equacoes[self.idx_eq]
+            nome_livro = self.livro_ativo or 'livro'
+            resolvidas_qtd = sum(1 for item in self.equacoes if item['resolvida'])
+
             linhas = [
-                "FASE 3 - MD (A Sala de Nivan)", #titulo
-                self.feedback,
-                f"Operadores no inventário: {self.operadores_disponiveis}",
+                f'FASE 3 - MD | Livro {nome_livro} | Resolvidas: {resolvidas_qtd}/{len(self.equacoes)}',
             ]
-
-            if len(self.operadores_disponiveis) > 0: #se a quantidade de operadores disponiveis for maior que 0
-                op_atual = self.operadores_disponiveis[self.idx_op] #operador atual é igual ao indice selecioando dos disponiveis
-                linhas.append(f"Operador selecionado: [{op_atual}]") 
-            else:
-                linhas.append("Operador selecionado: [nenhum]") #se não tiver operadores
-
-            linhas.append("")
-
-            #o enumerate da o indice i e o dicionario da equação
-            for i, eq in enumerate(self.equacoes):
-                if i == self.idx_eq: #se o indice for igual ao com a equação selecionada coloca o marcador
-                    marcador = "->"
-                else:
-                    marcador = "  " #se não coloca o espaço para alinhar o texto nas demais
-
-                if eq["atual"] is not None: #se ja tiver algum operador 
-                    slot = eq["atual"] #mostra ele
-                else: 
-                    slot = "?" #se não mostra "?"
-
-                if eq["resolvida"]: #se a equação estiver resolvida
-                    estado_eq = "OK" #coloca o OK
-                else:
-                    estado_eq = "FALSA" #se não coloca a mensagem "FALSA"
-
-                linhas.append(
-                    f"{marcador} Eq {eq['id']}: {eq['antes']} [ {slot} ] {eq['depois']}  [{estado_eq}]"
-                ) #junta tudo em uma string só e joga na lista para printar na tela depois
+            linhas.extend(self.feedback)
 
             #desenha cada linha uma abaixo da outra com a cordenada y
-            y = 32 
+            y = 28
             for linha in linhas:
-                surf = self.fonte.render(linha, True, (240, 240, 245)) 
-                ''' 
-                quanto ao surf: 
-                o self.fonte é a fonte predefinida de 26 no __init__
-                o .render é do pygame com o texto desenhado
-                a linha é a string que vai virar imagem 
-                o True é pra deixar a letra bonita e suavizada
-                (240, 240, 245) é a cor (quase um branco total)
-                '''
-                tela.blit(surf, (36, y)) #coloca o surf na tela
-                y = y + 32
-                
-    def _desenhar_hud(self, tela: pygame.Surface) -> None:
-        #barra de cima igual a da sd: progresso em azul na esquerda e os operadores na direita
-        pygame.draw.rect(tela, (16, 17, 24), (0, 0, LARGURA_TELA, HUD_ALTURA))
+                surf = self.fonte.render(linha, True, COR_TEXTO)
+                tela.blit(surf, (36, y))
+                y = y + 30
 
-        progresso = self.fonte_hud.render(
-            f"MD — Equações: {self._equacoes_resolvidas()}/{len(self.equacoes)}",
-            True,
-            COR_DESTAQUE,
-        )
-        tela.blit(progresso, (20, 14))
+            hover_slot = self.arrasto_ativo and self.rect_slot.collidepoint(self.pos_mouse)
+            estado_eq = 'OK' if eq['resolvida'] else 'FALSA'
+            texto_esq = f'Eq {eq["id"]}: {eq["antes"]}'
+            texto_dir = f'{eq["depois"]}  [{estado_eq}]'
 
-        operadores = "   ".join(self.operadores_disponiveis)
-        texto_op = self.fonte_hud.render(f"Operadores:  {operadores}", True, COR_TEXTO)
-        tela.blit(texto_op, texto_op.get_rect(right=LARGURA_TELA - 20, centery=24))
+            surf_esq = self.fonte.render(texto_esq, True, COR_TEXTO)
+            tela.blit(surf_esq, (320, self.rect_slot.centery - surf_esq.get_height() // 2))
 
-        #mensagem de feedback, cinza, no meio embaixo
-        mensagem = self.fonte_hud.render(self._mensagem_feedback(), True, COR_SECUNDARIA)
-        tela.blit(mensagem, mensagem.get_rect(centerx=LARGURA_TELA // 2, bottom=ALTURA_TELA - 26))
+            cor_slot = (65, 130, 85) if eq['resolvida'] else (45, 50, 68)
+            cor_borda_slot = (90, 220, 130) if hover_slot else COR_DESTAQUE
+            espessura_slot = 3 if hover_slot else 2
 
-    def _desenhar_dica(self, tela: pygame.Surface) -> None:
-        #o bloquinho azul com a dica, no meio logo embaixo da barra de cima (mesmo da sd)
-        dica = self._dica()
-        if dica is None:
-            return
+            pygame.draw.rect(tela, cor_slot, self.rect_slot, border_radius=6)
+            pygame.draw.rect(tela, cor_borda_slot, self.rect_slot, espessura_slot, border_radius=6)
 
-        surf = self.fonte.render(dica, True, COR_DESTAQUE)
-        rect = surf.get_rect(centerx=LARGURA_TELA // 2, top=HUD_ALTURA + 16)
-        fundo = rect.inflate(20, 10)
-        pygame.draw.rect(tela, (16, 17, 24), fundo, border_radius=6)
-        pygame.draw.rect(tela, COR_DESTAQUE, fundo, 1, border_radius=6)
-        tela.blit(surf, rect)
+            slot = eq['atual'] if eq['atual'] is not None else '?'
+            surf_simbolo = self.fonte_slot.render(slot, True, COR_TEXTO)
+            tela.blit(surf_simbolo, surf_simbolo.get_rect(center=self.rect_slot.center))
+
+            surf_dir = self.fonte.render(texto_dir, True, COR_TEXTO)
+            tela.blit(
+                surf_dir,
+                (self.rect_slot.right + 14, self.rect_slot.centery - surf_dir.get_height() // 2),
+            )
+
+            for i, (op, rect_op) in enumerate(zip(self.operadores_disponiveis, self.rects_ops)):
+                selecionado = i == self.idx_op
+                cor_fundo_op = (62, 68, 92) if selecionado else (38, 42, 58)
+                cor_borda_op = COR_DESTAQUE if selecionado else COR_TEXTO
+
+                pygame.draw.rect(tela, cor_fundo_op, rect_op, border_radius=6)
+                pygame.draw.rect(tela, cor_borda_op, rect_op, 2, border_radius=6)
+
+                surf_op = self.fonte_slot.render(op, True, COR_TEXTO)
+                tela.blit(surf_op, surf_op.get_rect(center=rect_op.center))
+
+            if self.arrasto_ativo and self.arrastando_op is not None:
+                rect_drag = pygame.Rect(0, 0, LARGURA_SLOT, ALTURA_SLOT)
+                rect_drag.center = self.pos_mouse
+                pygame.draw.rect(tela, (70, 78, 108), rect_drag, border_radius=6)
+                pygame.draw.rect(tela, COR_DESTAQUE, rect_drag, 2, border_radius=6)
+                surf_drag = self.fonte_slot.render(self.arrastando_op, True, COR_TEXTO)
+                tela.blit(surf_drag, surf_drag.get_rect(center=rect_drag.center))
 
     def _concluir_fase(self) -> None:
         if "MD" not in self.estado.fases_concluidas: #se for chamado mais de uma vez ele nao duplica as entradas
