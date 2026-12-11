@@ -141,6 +141,8 @@ class CenaMD(CenaBase):
         self.blocos = self._criar_blocos()
         self.livros = self._criar_livros()
 
+        self.livro_ativo: str | None = None
+
         #nivan preso no meio do tapete, 108x151 pra ficar maior que o macaco
         self.nivan = ObjetoDeJogo((1248, 2176), 108, 151, "center", "sprites/personagens/nivan_preso.png")
 
@@ -189,16 +191,25 @@ class CenaMD(CenaBase):
         self.idx_op = 0
         self.idx_eq = 0
 
+        self.livro_ativo: str | None = None
+
         #mensagem exibida pra orientar o jogador
-        self.feedback = (
-            "Setas ESQ/DIR: operador | W/S: equacao | "
-            "ENTER: encaixar | BACKSPACE: devolver"
-        )
+        self.feedback = [
+            'Clique/arraste operador para o slot ou ENTER: encaixar',
+            'Botao direito/BACKSPACE: devolver | E: voltar para a sala',
+        ]
 
         #carrega a fonte uma vez no __init__ pra nao chamar no desenhar()
-        self.fonte = carregar_fonte(26)
-        #fonte menor da barra de cima e da mensagem de baixo, igual na sd
-        self.fonte_hud = carregar_fonte(24)
+        self.fonte = carregar_fonte(24)
+        self.fonte_slot = carregar_fonte(20)
+
+        self.rect_slot = _criar_rect_slot_ativo()
+        self.rects_ops = _criar_rects_operadores(self.operadores_disponiveis)
+
+        self.arrastando_op: str | None = None
+        self.arrasto_ativo = False
+        self.pos_inicial_mouse = (0, 0)
+        self.pos_mouse = (0, 0)
 
     def _ajustar_indice_operador(self) -> None:
         #no futuro quando a lista mudar de tamnho evita pegar algum indice
