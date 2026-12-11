@@ -10,6 +10,7 @@ from src.cenas.cena_md import CenaMD
 from src.cenas.cena_sd import CenaSD
 from src.cenas.cena_ip import CenaIP
 from src.cenas.cena_cad import CenaCAD
+from src.cenas.vitoria_derrota import CenaVIT, CenaDER
 
 
 # Tocar a música de fundo do jogo
@@ -45,9 +46,15 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
     if nome == "ip":
         tocar_musica("assets/trilha sonora/Fase 4.mp3.mpeg", estado) # seleciona a musica a ser tocada
         return CenaIP(estado)
+    if nome == 'vitoria':
+        tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg", estado)
+        return CenaVIT(estado)
+    if nome == 'derrota':
+        tocar_musica("assets/trilha sonora/Fase 2.mp3.mpeg", estado)
+        return CenaDER(estado)
     
     # Exibe a tela final do jogo + música de fundo (a música tema do game)
-    tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg", estado)
+    
     return CenaPlaceholder(
         estado, "FIM", "VITÓRIAA!", "Todos os professores foram salvos (fim do MVP)", None,
         caminho_sprite="sprites/personagens/player_v1.png",
