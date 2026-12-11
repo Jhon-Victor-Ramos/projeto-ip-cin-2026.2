@@ -55,10 +55,8 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
     
     # Exibe a tela final do jogo + música de fundo (a música tema do game)
     
-    return CenaPlaceholder(
-        estado, "FIM", "VITÓRIAA!", "Todos os professores foram salvos (fim do MVP)", None,
-        caminho_sprite="sprites/personagens/player_v1.png",
-    )
+    tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg", estado)
+    return CenaVIT(estado)
 
 
 def main() -> None:
