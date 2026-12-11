@@ -56,20 +56,23 @@ OFFSET_X_MAPA = (LARGURA_TELA - LARGURA_MAPA) // 2  # 102
 # Criando as classes do jogo
 ## Portas lógicas
 class ItemPorta(ObjetoDeJogo):
-    """É a porta lógica que serão espalhadas pelo chão do laboratório"""
+    """É a porta lógica que fica espalhada pelo chão do laboratório"""
 
     def __init__(self, pos_inicial: tuple[float, float], tipo: str) -> None:
-        super().__init__(pos_inicial, 36, 24, "center")  # construtor
+        super().__init__(pos_inicial, 54, 40, "center")
 
         self.tipo: str = tipo
         self.coletado: bool = False
 
-        # pegar a imagem das portas lógicas de forma automática
-        caminho_arte = f"sprites/itens/porta_{tipo.lower()}.png"
+        # Busca o ícone real da porta em assets/operadores/ sem fundo
+        caminho_arte = f"operadores/{tipo.lower()}.png"
 
-        # tenta pegar a imagem e exibir, mas se n tiver cria uma imagem sólida
         try:
-            self.definir_sprite(caminho_arte, (36, 24))
+            icone_cru = carregar_imagem(caminho_arte, None, recortar_borda=True)
+            largura, altura = icone_cru.get_size()
+            fator = min(54 / largura, 40 / altura)
+            tamanho_final = (max(1, round(largura * fator)), max(1, round(altura * fator)))
+            self.definir_sprite(caminho_arte, tamanho_final, recortar_borda=True)
         except FileNotFoundError:
             self._desenhar_placeholder()
 
@@ -182,7 +185,7 @@ class PainelCircuito(Bloco):
         self.resolvido: bool = False
 
     def jogador_perto(self, jogador: Jogador) -> bool:
-        return self.retangulo().inflate(44, 44).colliderect(jogador.retangulo())
+        return self.retangulo().inflate(21, 21).colliderect(jogador.retangulo())
 
 
 # Criando a cena
@@ -202,7 +205,6 @@ class CenaSD(CenaBase):
         self.painel_ativo: PainelCircuito | None = None
         # Guarda a instância do puzzle booleano atualmente aberto no modal
         self.circuito_ativo: CircuitoBooleano | None = None
-        self.mostrar_hitboxes: bool = False
         self.mensagem_feedback: str = "Colete as portas lógicas e conserte os 3 painéis com [E] para liberar Stefan."
 
         # Mantém apenas as 4 portas usadas nos circuitos para não poluir o HUD
@@ -229,20 +231,30 @@ class CenaSD(CenaBase):
         self.jogador = Jogador((202, 515), 29, 46, "center", vel_caminhar, vel_pulo)
         self.jogador.definir_sprite("sprites/personagens/player_v1.png", (29, 46), recortar_borda=True)
 
-        # Stefan no fundo do laboratório (área à direita do 3º portão)
-        self.stefan = ObjetoDeJogo(
-            (815, 295),
-            36,
-            46,
-            "center",
-            caminho_sprite="sprites/personagens/Stefan.png",
-        )
+        # Stefan começa preso no fundo do laboratório e troca de sprite quando os 3 painéis abrem
+        self.stefan = ObjetoDeJogo((815, 295), 48, 72, "center")
+        if not self._aplicar_sprite_stefan("sprites/personagens/stefan_preso.png"):
+            self._aplicar_sprite_stefan("sprites/personagens/Stefan.png")
 
         self.paredes: list[Bloco] = self.criar_paredes()
         self.moveis: list[MovelLab] = self._cria_moveis()
         self.portoes: list[Portao] = self._cria_portao()
         self.paineis: list[PainelCircuito] = self._criar_painel()
         self.itens: list[ItemPorta] = self._criar_itens()
+
+    def _aplicar_sprite_stefan(self, caminho: str, altura_alvo: int = 72) -> bool:
+        """Carrega o sprite do Stefan sem borda transparente mantendo a proporção do desenho."""
+        try:
+            img_crua = carregar_imagem(caminho, None, recortar_borda=True)
+        except FileNotFoundError:
+            return False
+
+        largura, altura = img_crua.get_size()
+        largura_final = max(1, round(altura_alvo * (largura / altura)))
+        self.stefan._comprimento = largura
+        self.stefan._altura = altura_alvo
+        self.stefan.definir_sprite(caminho, (largura_final, altura_alvo), recortar_borda=True)
+        return True
 
     def _carregar_arte_mapa(self) -> None:
         """Recorta a sala e o sprite da barreira verde de dentro do fase SD.png."""
@@ -296,7 +308,7 @@ class CenaSD(CenaBase):
             MovelLab((882, 238), 30, 140, COR_MOVEL, "Armário"),
         ]
 
-        # 3 fileiras com 2 bancadas cada (largura 82 cobre mesa + cadeiras sem travar os corredores)
+        # 3 fileiras com 2 bancadas cada (82 de largura cobre a mesa e as cadeiras mas não travar a parte ali dos corredores)
         for coluna_x in self._colunas_x:
             moveis.append(MovelLab((coluna_x, self._topo_piso), 82, altura_bancada_cima, COR_BANCADA, "Bancada"))
             moveis.append(MovelLab((coluna_x, self._y_bancada_baixo), 82, altura_bancada_baixo, COR_BANCADA, "Bancada"))
@@ -334,16 +346,19 @@ class CenaSD(CenaBase):
     def _criar_itens(self) -> list[ItemPorta]:
         # Peças distribuídas por zona para garantir solução progressiva dos 3 circuitos sem travar
         return [
-            # Primeira área (OR resolve o Circuito 1; AND serve de peça extra/teste)
+            # Primeira área (OR é a porta que resolve esse circuito 1)
+            ItemPorta((255, 325), "NOT"),
             ItemPorta((265, 225), "OR"),
             ItemPorta((276, 412), "AND"),
-            # Segunda área (XOR + NOT resolvem o Circuito 2)
-            ItemPorta((426, 220), "XOR"),
-            ItemPorta((426, 415), "NOT"),
-            # Terceira área (NOT + XOR + OR resolvem o Circuito 3)
-            ItemPorta((566, 220), "NOT"),
-            ItemPorta((566, 317), "XOR"),
-            ItemPorta((566, 415), "OR"),
+            ItemPorta((140, 250), "XOR"),
+            # Segunda área (XOR e a NOT são as portas que resolvem esse segundo circuito)
+            ItemPorta((426, 215), "XOR"),
+            ItemPorta((426, 317), "NOT"),
+            ItemPorta((426, 418), "NOT"),
+            # Terceira área (NOT, XOR e OR resolvem o teceiro circuito)
+            ItemPorta((566, 205), "NOT"),
+            ItemPorta((566, 278), "XOR"),
+            ItemPorta((566, 425), "OR"),
         ]
 
     def _paineis_resolvidos(self) -> int:
@@ -386,7 +401,9 @@ class CenaSD(CenaBase):
         portao.iniciar_abertura()
 
         if self._paineis_resolvidos() == len(self.paineis):
-            self.mensagem_feedback = "Portão 3 aberto! Vá até Stefan e aperte [E]"
+            # Troca o sprite do Stefan assim que o 3º portão é liberado
+            self._aplicar_sprite_stefan("sprites/personagens/Stefan.png", altura_alvo=60)
+            self.mensagem_feedback = "Portão 3 aberto e Stefan liberto! Vá até ele e aperte [E]"
         else:
             self.mensagem_feedback = f"Portão {portao.numero} recolhido! Vá para o próximo corredor"
 
@@ -412,14 +429,7 @@ class CenaSD(CenaBase):
                     self._fechar_painel_cancelado()
                 continue
 
-            if evento.type == pygame.MOUSEBUTTONDOWN and self.mostrar_hitboxes:
-                print(f"[DEBUG SD] clique em: {evento.pos}")
-
             if evento.type != pygame.KEYDOWN:
-                continue
-
-            if evento.key == pygame.K_F1:
-                self.mostrar_hitboxes = not self.mostrar_hitboxes
                 continue
 
             if evento.key == pygame.K_e:
@@ -436,6 +446,10 @@ class CenaSD(CenaBase):
         # Animação dos portões sendo recolhidos
         for portao in self.portoes:
             portao.atualizar(dt)
+
+        if self.modo == "PAINEL" and self.circuito_ativo is not None:
+            self.circuito_ativo.atualizar(dt)
+            return
 
         if self.modo != "EXPLORANDO":
             return
@@ -492,7 +506,7 @@ class CenaSD(CenaBase):
                     surf_rotulo = self._fonte_label.render(movel.label, True, COR_SECUNDARIA)
                     tela.blit(surf_rotulo, surf_rotulo.get_rect(center=rect.center))
 
-        # Portões (barreira verde) desenhados por cima do piso
+        # Portões desenhados por cima do piso
         for portao in self.portoes:
             portao.desenhar(tela)
 
@@ -514,11 +528,6 @@ class CenaSD(CenaBase):
         tela.blit(self.stefan.get_surface(), self.stefan.retangulo())
         tela.blit(self.jogador.get_surface(), self.jogador.retangulo())
 
-        if self.mostrar_hitboxes:
-            for bloco in self._blocos_colisoes():
-                pygame.draw.rect(tela, (255, 60, 60), bloco.retangulo(), 1)
-            pygame.draw.rect(tela, (60, 255, 120), self.jogador.retangulo(), 1)
-
         self._desenhar_hud(tela)
         self._desenhar_dica_interacao(tela)
 
@@ -536,7 +545,7 @@ class CenaSD(CenaBase):
         )
         tela.blit(texto_progresso, (20, 14))
 
-        inv_str = "   ".join(f"{porta}: {qtd}" for porta, qtd in self.inventario.items())
+        inv_str = "  ".join(f"{porta}: {qtd}" for porta, qtd in self.inventario.items())
         texto_inv = self._fonte_hud.render(f"Portas:  {inv_str}", True, COR_TEXTO)
         tela.blit(texto_inv, texto_inv.get_rect(right=LARGURA_TELA - 20, centery=24))
 
@@ -552,7 +561,7 @@ class CenaSD(CenaBase):
         if painel is not None and not painel.resolvido:
             dica = f"[E] Abrir {painel.titulo}"
         elif self._paineis_resolvidos() == len(self.paineis) and self._perto_de_stefan():
-            dica = "[E] Libertar Stefan!"
+            dica = "[E] Falar com Stefan e avançar!"
 
         if dica is not None:
             surf = self._fonte_aviso.render(dica, True, COR_DESTAQUE)
