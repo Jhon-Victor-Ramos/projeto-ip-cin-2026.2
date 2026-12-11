@@ -1,6 +1,6 @@
 import pygame
 
-from imagem import (
+from imagens import (
     carregar_cenarios,
     carregar_personagens,
     desenho,
