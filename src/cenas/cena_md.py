@@ -23,6 +23,7 @@ import pygame
 #CenaBase e EstadoDoJogo que é o que define o modelo a ser seguido
 
 from src.cenas.cena_base import CenaBase, EstadoDoJogo
+from src.config import COR_DESTAQUE, COR_FUNDO, COR_SECUNDARIA, COR_TEXTO
 
 #bloco pras paredes e moveis, objeto de jogo pras hitboxes dos livros
 from src.entidades.bloco import Bloco
@@ -46,9 +47,6 @@ from src.sistemas.equacoes_md import (
 #carrega fonte com cache em memoria pra não ter que ficar relendo o disco todo frame
 #importa carregar_imagem
 from src.sistemas.recursos import carregar_fonte, carregar_imagem
-
-#cores e tamanho da tela, os mesmos que a fase de sd usa
-from src.config import ALTURA_TELA, COR_DESTAQUE, COR_SECUNDARIA, COR_TEXTO, LARGURA_TELA
 
 #importa a classe jogador
 from src.entidades.jogador import Jogador
@@ -90,9 +88,6 @@ ENTRADA_CORREDOR_MD = 3264
 #segundos mostrando o nivan solto antes de ir pra proxima fase
 TEMPO_FINAL_MD = 2.5
 
-#altura da barra de cima (hud), igual na sd
-HUD_ALTURA = 48
-
 #hitbox dos livros, o jogador interage com E (nome: (x, y, largura, altura))
 LIVROS_MD = {
     "azul": (584, 1832, 88, 128),
@@ -101,6 +96,36 @@ LIVROS_MD = {
     "rosa": (1880, 2360, 88, 128),
     "vermelho": (1184, 1448, 88, 112),
 }
+
+EQUACAO_POR_LIVRO: dict[str, int] = {
+    'azul': 0,
+    'roxo': 1,
+    'verde': 2,
+    'rosa': 3,
+    'vermelho': 4,
+}
+
+LARGURA_SLOT = 64
+ALTURA_SLOT = 42
+LARGURA_BTN_OP = 72
+ALTURA_BTN_OP = 42
+
+
+def _criar_rect_slot_ativo() -> pygame.Rect:
+    return pygame.Rect(480, 240, LARGURA_SLOT, ALTURA_SLOT)
+
+
+def _criar_rects_operadores(operadores: list[str]) -> list[pygame.Rect]:
+    retangulos: list[pygame.Rect] = []
+    x_inicial = 140
+    y_barra = 445
+    espaco_x = 88
+
+    for i in range(len(operadores)):
+        x_btn = x_inicial + i * espaco_x
+        retangulos.append(pygame.Rect(x_btn, y_barra, LARGURA_BTN_OP, ALTURA_BTN_OP))
+
+    return retangulos
 
 #CenaMD herda de CenaBase para o main.py conseguir gerenciar o ciclo da fase
 #processar_eventos, atualizar, desenhar e trocar de cena pelo self.proxima_cena
