@@ -384,7 +384,7 @@ class CenaMD(CenaBase):
                     elif self._nivan_perto() and todas_resolvidas(self.equacoes):
                         self._libertar_nivan() #equações prontas e perto da gaiola
 
-        elif self.modo == MODO_EQUACOES: #elif pro mesmo E que abriu nao fechar logo em seguida
+        elif self.modo == MODO_EQUACOES:
             eq_ativa = self.equacoes[self.idx_eq]
 
             for evento in eventos:
@@ -423,39 +423,32 @@ class CenaMD(CenaBase):
                         if foi_arrasto and self.rect_slot.collidepoint(evento.pos):
                             self._aplicar_encaixe(eq_ativa, op)
 
-                #se o jogador fizer algo que não for pressionar uma tecla ele só ignora e continua
-                elif evento.type != pygame.KEYDOWN:
-                    continue
+                elif evento.type == pygame.KEYDOWN:
+                    if evento.key == pygame.K_e:
+                        self._limpar_arrasto()
+                        self.livro_ativo = None
+                        self.modo = MODO_EXPLORANDO
+                        continue
 
-                #E fecha as equações (esc nao serve, o main fecha o jogo)
-                if evento.key == pygame.K_e:
-                    self._limpar_arrasto()
-                    self.livro_ativo = None
-                    self.modo = MODO_EXPLORANDO
-                    continue
+                    if len(self.operadores_disponiveis) > 0:
+                        if evento.key == pygame.K_LEFT:
+                            self.idx_op = self.idx_op - 1
+                            self._ajustar_indice_operador()
+                        elif evento.key == pygame.K_RIGHT:
+                            self.idx_op = self.idx_op + 1
+                            self._ajustar_indice_operador()
 
-                #a navegação nos operadores
-                if len(self.operadores_disponiveis) > 0: #se os operadores disponiveis forem maior que 0
-                    if evento.key == pygame.K_LEFT: #se teclar a tecla esquerda
-                        self.idx_op = self.idx_op - 1
-                        self._ajustar_indice_operador() #ele ja ajusta o operador
-                    elif evento.key == pygame.K_RIGHT: #se teclar a tecla direita
-                        self.idx_op = self.idx_op + 1
-                        self._ajustar_indice_operador()
+                    if evento.key == pygame.K_RETURN:
+                        if len(self.operadores_disponiveis) > 0:
+                            op = self.operadores_disponiveis[self.idx_op]
+                            self._aplicar_encaixe(eq_ativa, op)
 
-                #processa o enter, se tudo ja foi resolvido avanca a fase. se não tenta encaixar o operador
-                if evento.key == pygame.K_RETURN: #se teclar o ententer
-                    if len(self.operadores_disponiveis) > 0: #se tiver operadores disponiveis
-                        op = self.operadores_disponiveis[self.idx_op] #pega o operador selecionado
-                        self._aplicar_encaixe(eq_ativa, op)
-
-                #devolve o operador da equacao selecionada para o inventário
-                elif evento.key == pygame.K_BACKSPACE:
-                    devolveu = devolver_operador(eq_ativa, self.operadores_disponiveis)
-                    if devolveu:
-                        self.feedback = [f'Operador devolvido da Eq {eq_ativa["id"]}.']
-                        self._atualizar_rects_ops()
-                        self._ajustar_indice_operador()
+                    elif evento.key == pygame.K_BACKSPACE:
+                        devolveu = devolver_operador(eq_ativa, self.operadores_disponiveis)
+                        if devolveu:
+                            self.feedback = [f'Operador devolvido da Eq {eq_ativa["id"]}.']
+                            self._atualizar_rects_ops()
+                            self._ajustar_indice_operador()
 
     def atualizar(self, dt: float) -> None:
         #depois de libertar o nivan espera um pouco e conclui a fase
