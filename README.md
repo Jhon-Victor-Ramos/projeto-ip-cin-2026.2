@@ -18,7 +18,7 @@ Projeto final da disciplina de Introdução à Programação (2026.2) do Centro 
 **Explicação passo a passo:**
 1. Clona o repositório e entra na pasta
 ```bash
-git clone (https://github.com/Jhon-Victor-Ramos/projeto-ip-cin-2026.2.git)
+git clone https://github.com/Jhon-Victor-Ramos/projeto-ip-cin-2026.2.git
 cd projeto-ip-cin-2026.2
 ```
 
