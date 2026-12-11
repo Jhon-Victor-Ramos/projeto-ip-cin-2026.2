@@ -18,7 +18,7 @@ def criar_equacoes_md():
         {"id": 2, "antes": "9", "depois": "3 = 6", "correto": "-", "atual": None, "resolvida": False},
         {"id": 3, "antes": "3", "depois": "4 = 12", "correto": "*", "atual": None, "resolvida": False},
         {"id": 4, "antes": "10", "depois": "3 = 3", "correto": "//", "atual": None, "resolvida": False},
-        {"id": 5, "antes": "7", "depois": "4 = 3", "correto": "%", "atual": None, "resolvida": False},
+        {"id": 5, "antes": "7", "depois": "4 = -1", "correto": "%", "atual": None, "resolvida": False},
     ]
 
 
