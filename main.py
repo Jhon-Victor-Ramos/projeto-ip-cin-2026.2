@@ -4,6 +4,7 @@ from src.cenas.cena_base import CenaBase, CenaPlaceholder, EstadoDoJogo
 from src.config import ALTURA_TELA, FPS, LARGURA_TELA, NOME_JOGO
 
 # Importação das cenas
+from src.cenas.tela_config import TelaConfig
 from src.cenas.tela_inicial import TelaInicial
 from src.cenas.cena_md import CenaMD
 from src.cenas.cena_sd import CenaSD
@@ -25,6 +26,8 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
         # subtítulo da fase
         # para onde aquela fase leva (talvez, no pós-mvp, a gente não precise disso - pois o mapa seria aberto)
         # caminho do sprite (usa assim: caminho_sprite = "sprite/personagens/sprite.png")
+    if nome == "config":
+        return TelaConfig(estado)
     if nome == "inicio":
         tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg")
         return TelaInicial(estado)
@@ -73,6 +76,9 @@ def main() -> None:
                 rodando = False
 
         cena_atual.processar_eventos(eventos)
+        if estado.sair:
+            rodando = False
+            continue
         cena_atual.atualizar(dt)
         cena_atual.desenhar(tela)
 

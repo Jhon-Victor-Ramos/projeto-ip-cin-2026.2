@@ -18,8 +18,10 @@ class EstadoDoJogo:
             "velocidade_andar": 4.0,
             "velocidade_pulo": 12.0,
         }
+        self.sair: bool = False
+        self.volume_musica: float = 0.7
 
-
+    
 class CenaBase(ABC):
     # Um contrato padrão que todas as fases precisam/devem herdar
     def __init__(self, estado: EstadoDoJogo) -> None:
