@@ -11,6 +11,7 @@ from src.cenas.cena_sd import CenaSD
 from src.cenas.cena_ip import CenaIP
 from src.cenas.cena_cad import CenaCAD
 
+
 # Tocar a música de fundo do jogo
 def tocar_musica(nome_arquivo, volume = 1): # função que vai tocar as músicas de fundo
     pygame.mixer.music.fadeout(500) # faz a musica anterior parar sem um corte brusco
