@@ -18,9 +18,11 @@ class TelaInicial(CenaBase):
 
         #suposição de onde fica o botão por hora
         #o formato é esse aq: pygame.rect(0, 0, LARGURA_TELA, ALTURA_TELA)
-        #quando for fazer configurações a dimensão é (LARGURA_TELA - 815, ALTURA_TELA // 2 + 100)
         self.rect_iniciar = pygame.Rect(0, 0, 360, 64)
         self.rect_iniciar.center = (LARGURA_TELA - 815, ALTURA_TELA // 2 + 20)
+
+        self.rect_config = pygame.Rect(0, 0, 360, 64)
+        self.rect_config.center = (LARGURA_TELA - 815, ALTURA_TELA // 2 + 100)
 
     def processar_eventos(self, eventos: list[pygame.event.Event]) -> None:
         self.rect_sair = pygame.Rect(0, 0, 360, 64)
@@ -29,9 +31,10 @@ class TelaInicial(CenaBase):
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if self.rect_iniciar.collidepoint(evento.pos):
                     self.proxima_cena = "cad"
+                elif self.rect_config.collidepoint(evento.pos):
+                    self.proxima_cena = "config"
                 elif self.rect_sair.collidepoint(evento.pos):
                     self.estado.sair = True
-
     def atualizar(self, dt: float) -> None:
         pass
 
@@ -48,3 +51,9 @@ class TelaInicial(CenaBase):
 
         if self.rect_sair.collidepoint(mouse_pos):
             pygame.draw.rect(tela, COR_DESTAQUE, self.rect_sair, 2, border_radius=8)
+
+        mouse_pos = pygame.mouse.get_pos()
+
+        for rect in (self.rect_iniciar, self.rect_config, self.rect_sair):
+            if rect.collidepoint(mouse_pos):
+                pygame.draw.rect(tela, COR_DESTAQUE, rect, 2, border_radius=8)
