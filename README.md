@@ -1,11 +1,14 @@
-```markdown
 # Projeto IP — CIn-UFPE 2026.2
 
-![Badge Concluído](https://img.shields.io/static/v1?label=STATUS&message=CONCLU%C3%8DDO&color=GREEN&style=for-the-badge)
+![Badge Concluído](https://img.shields.io/static/v1?label=STATUS&message=MVP%20CONCLU%C3%8DDO&color=GREEN&style=for-the-badge)
 
-Projeto final da disciplina de Introdução à Programação (2026.2) do Centro de Informática da UFPE. **"Aventuras CInbernéticas"** é um jogo 2D em *pixel art* ambientado no Bloco A do CIn, onde o jogador atravessa quatro fases temáticas (**CAD**, **SD**, **MD** e **IP**) — alternando entre *visual novel*, *top-down* e plataforma —, coleta itens ([portas lógicas](https://furtado.prof.ufu.br/site/teaching/SD/SD-Modulo4.pdf) e operadores matemáticos) com contagem em tempo real e resgata os professores capturados.
+Projeto final da disciplina de Introdução à Programação (2026.2) do Centro de Informática da UFPE. **"Aventuras *CIn*bernéticas"** é um jogo 2D em *pixel art* ambientado no Bloco A do CIn, onde o jogador atravessa quatro fases temáticas (**CAD**, **SD**, **MD** e **IP**) — alternando entre *visual novel*, *top-down* e plataforma —, coleta itens ([portas lógicas](https://furtado.prof.ufu.br/site/teaching/SD/SD-Modulo4.pdf) e operadores matemáticos) com contagem em tempo real e resgata os professores capturados.
 
----
+
+## Documentação e Apresentação
+- **Relatório do Projeto:** [Acessar documento](https://docs.google.com/document/d/1aZmNyOK5qkGXTzo3HftiQaWREx6oXbeT1k1pehadd_E/edit?usp=sharing)
+- **Slides da Apresentação:** [Acessar apresentação](https://docs.google.com/presentation/d/1b72Eo2k6xAZmWS5jNEPwj3IcBJ_6nuskFAUmt6laSTQ/edit?usp=sharing) — vale ressaltar que, esse link, somente pessoas do [CIn-UFPE](https://portal.cin.ufpe.br/) conseguem acessar.
+
 
 ## Como executar
 **Pré-requisitos:**
