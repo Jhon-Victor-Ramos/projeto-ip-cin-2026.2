@@ -7,6 +7,7 @@ from src.cenas.cena_md import CenaMD
 
 from src.cenas.cena_sd import CenaSD
 
+from src.cenas.cena_ip import CenaIP
 
 def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
     # Instancia a cena pelo nome dela
@@ -27,10 +28,7 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
     if nome == "md":
         return CenaMD(estado)
     if nome == "ip":
-        return CenaPlaceholder(
-            estado, "IP", "Fase 4: IP (Epílogo à Programação)", "Plataforma e hackeando o jogo :O", "fim",
-            caminho_sprite="sprites/personagens/Navin.png",
-        )
+        return CenaIP(estado)
     return CenaPlaceholder(
         estado, "FIM", "VITÓRIAA!", "Todos os professores foram salvos (fim do MVP)", None,
         caminho_sprite = "sprites/personagens/player_v1.png",
