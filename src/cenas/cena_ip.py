@@ -66,6 +66,7 @@ class CenaIP(CenaBase):
         self._portal_aberto_nome:str | None = None
         self._caixa_1_hover:bool = False
         self._caixa_2_hover:bool = False
+        self._proximo_portal:list[ObjetoDeJogo] = [ObjetoDeJogo((180, 5500), 435, 370, 'midbottom'), ObjetoDeJogo((5468, 5500), 435, 370, 'midbottom'), ObjetoDeJogo((6715, 510), 435, 370, 'midbottom')]
 
         #Atributo para caso o jogador escolha o walljump
         self._pulo_parede:bool = False
@@ -75,6 +76,8 @@ class CenaIP(CenaBase):
         self._vitoria:bool = False
 
         self._derrota:bool = False
+
+        self._camera_retorno:bool = False
 
 
     def processar_eventos(self, eventos: list[pygame.event.Event]) -> None:
@@ -274,11 +277,26 @@ class CenaIP(CenaBase):
                 self._jogador_sprite = pygame.transform.flip(self._jogador_sprite, True, False)
                 self._flip = True
 
+        if Bloco((5960, 0), 2, 100000, 'midtop' ).checar_colisao(self._jogador.retangulo()):
+
+            self._camera_retorno = True
+
         #Lista com todos os elementos que devem ir na tela
-        elementos:list[tuple[pygame.Surface, pygame.rect.Rect]] = list() 
+        elementos:list[tuple[pygame.Surface, pygame.rect.Rect]] = list()
+
+        desloc_x = 200
+        desloc_y = 510
+
+        if self._portais[1]._utilizado:
+
+            desloc_x = 440
+
+        if self._camera_retorno:
+
+            desloc_x = 200
 
         #Deslocamento para ajustar a câmera. Leva em consideração as posições inicial e atual do jogador
-        deslocamento:pygame.math.Vector2 = pygame.math.Vector2((self._jogador.get_pos()[0] - 200, self._jogador.get_pos()[1] - 504))
+        deslocamento:pygame.math.Vector2 = pygame.math.Vector2((self._jogador.get_pos()[0] - desloc_x, self._jogador.get_pos()[1] - desloc_y))
 
         #Colocar o plano de fundo na lista
         elementos.append((self._fundo_sprite, self._fundo_sprite.get_rect(topleft = (0,0))))
@@ -313,6 +331,18 @@ class CenaIP(CenaBase):
         elementos.append((self._jogador_sprite, self._jogador.retangulo()))
 
         pygame.draw.rect(tela, "#DFDFDF", pygame.rect.Rect((0,0), (10000, 10000)))
+
+        if not self._menu_aberto:
+
+            for area in self._proximo_portal:
+
+                if not self._portais[self._proximo_portal.index(area)]._utilizado:
+
+                    if area.checar_colisao(self._jogador.retangulo()):
+
+                        fonte = carregar_fonte(40)
+
+                        elementos.append((fonte.render("Aperte \"E\" na frente do laptop para abrir um menu!", True, "#6C37FF"), area.retangulo()))
 
         #Para cada elemento da lista, colocá-lo na tela, com o deslocamento
         for elemento in elementos:
