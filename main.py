@@ -73,6 +73,9 @@ def main() -> None:
                 rodando = False
 
         cena_atual.processar_eventos(eventos)
+        if estado.sair:
+            rodando = False
+            continue
         cena_atual.atualizar(dt)
         cena_atual.desenhar(tela)
 

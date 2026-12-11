@@ -18,6 +18,7 @@ class EstadoDoJogo:
             "velocidade_andar": 4.0,
             "velocidade_pulo": 12.0,
         }
+        self.sair: bool = False
 
 
 class CenaBase(ABC):
