@@ -6,6 +6,9 @@ afinidades = {
 fase_1 = {
 
     "introducao": {
+        "cenario": "entrada",
+        "sprite": "",
+
         "falas": [
             {"personagem": "Narrador", "texto": "(É um lindo dia no Centro de Informática.)"},
             {"personagem": "Narrador", "texto": "(Há ânimo entre os alunos, e desespero no olhar de outros.)"},
@@ -22,6 +25,10 @@ fase_1 = {
     },
 
     "esbarrao": {
+        "cenario": "entrada",
+        "sprite": "",
+        "x": 640,
+        "y": 620,
         "falas": [
             {"personagem": "Aluno", "texto": "Ah!"},
             {"personagem": "Narrador", "texto": "(Você não presta atenção e esbarra em alguém.)"},
@@ -33,12 +40,16 @@ fase_1 = {
 
             {"personagem": "Narrador", "texto": "(Você olha para cima, o sol do meio-dia atrapalhando sua visão.)"},
             {"personagem": "Narrador", "texto": "(Você apoia a mão contra sua testa, fazendo com que a luz forte ofusque menos sua visão.)"},
-            {"personagem": "Narrador", "texto": "(Você vê finalmente em quem esbarrou.)"},
+
+            {
+                "personagem": "Narrador",
+                "texto": "(Você vê finalmente em quem esbarrou.)",
+                "sprite": "zelador"
+            },
 
             {"personagem": "???", "texto": "Peço-lhe mil perdões! Não vi você passando."},
 
             {"personagem": "Narrador", "texto": "(Um dos zeladores que estava passando pelos arredores aproxima sua mão de você, oferecendo ajuda para levantar.)"},
-
             {"personagem": "Zelador", "texto": "Tudo bem com você?"}
         ],
 
@@ -59,54 +70,90 @@ fase_1 = {
     },
 
     "recusar_ajuda": {
+        "cenario": "entrada",
+        "sprite": "zelador",
+
         "falas": [
             {"personagem": "Narrador", "texto": "(Você rejeita a ajuda do Zelador e sorri.)"},
 
             {"personagem": "Aluno", "texto": "Tudo bem! Eu que não te vi passando."},
 
-            {"personagem": "Narrador", "texto": "(Você se levanta. O Zelador fica sem graça e aparenta estar decepcionado.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você se levanta. O Zelador fica sem graça e aparenta estar decepcionado.)",
+                "sprite": "zeladorconstrangido"
+            },
 
             {"personagem": "Zelador", "texto": "Ah! Não, não, a culpa foi minha... Espero que realmente esteja bem..."},
 
-            {"personagem": "Narrador", "texto": "(O Zelador acena e começa a se afastar.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(O Zelador acena e começa a se afastar.)",
+                "sprite": ""
+            },
+
             {"personagem": "Narrador", "texto": "(O semblante dele parecia de frustração...)"},
-            {"personagem": "Narrador", "texto": "(Porém, antes de ir embora, ele para e olha novamente para você.)"},
+
+            {
+                "personagem": "Narrador",
+                "texto": "(Porém, antes de ir embora, ele para e olha novamente para você.)",
+                "sprite": "zelador"
+            },
 
             {"personagem": "Zelador", "texto": "Perdão pela curiosidade, mas por que tanta pressa?"}
         ],
+
         "proximo": "motivo_pressa"
     },
 
     "aceitar_ajuda": {
+        "cenario": "entrada",
+        "sprite": "zelador",
+
         "falas": [
             {"personagem": "Aluno", "texto": "Oh, não! Eu que lhe peço mil desculpas, senhor!"},
 
             {"personagem": "Narrador", "texto": "(Você não pensa duas vezes antes de aceitar a ajuda dele.)"},
             {"personagem": "Narrador", "texto": "(Ora, a culpa foi sua e ele ainda está sendo gentil!)"},
             {"personagem": "Narrador", "texto": "(Você sorri e sente o Zelador lhe puxar de uma forma que te tira do chão na hora.)"},
-            {"personagem": "Narrador", "texto": "(Você o nota. Ele vira o rosto imediatamente.)"},
+
+            {
+                "personagem": "Narrador",
+                "texto": "(Você o nota. Ele vira o rosto imediatamente.)",
+                "sprite": "zeladorenvergonhado"
+            },
 
             {"personagem": "Aluno", "texto": "Muito obrigado! Espero não ter te atrapalhado."},
 
             {"personagem": "Zelador", "texto": "Ah, não, que isso..."},
+
             {
                 "personagem": "Zelador",
                 "texto": "Você nunca me atrapalha...",
-                "tamanho": "pequeno"
+                "tamanho": "pequeno",
+                "sprite": "zelador"
             },
 
             {"personagem": "Aluno", "texto": "O quê?"},
 
-            {"personagem": "Narrador", "texto": "(Você nota o nervosismo dele.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você nota o nervosismo dele.)",
+                "sprite": "zeladorconstrangido"
+            },
 
             {"personagem": "Zelador", "texto": "A-Ah! Nada... Apenas curioso com sua pressa."},
 
             {"personagem": "Narrador", "texto": "(Ele para ali mesmo, não se incomodando com sua presença ou por estar gastando o seu tempo.)"}
         ],
+
         "proximo": "motivo_pressa"
     },
 
     "motivo_pressa": {
+        "cenario": "entrada",
+        "sprite": "zelador",
+
         "falas": [],
 
         "opcoes": [
@@ -126,18 +173,29 @@ fase_1 = {
     },
 
     "mentir": {
+        "cenario": "entrada",
+        "sprite": "zelador",
+
         "falas": [
             {"personagem": "Aluno", "texto": "Ah, é que eu estou com pressa para minha próxima aula! Sabe como é, né..."},
 
             {"personagem": "Narrador", "texto": "(Você desvia o olhar. Ele percebe e entende que está lhe incomodando.)"},
 
-            {"personagem": "Zelador", "texto": "Eita, perdão por ficar no seu caminho..."},
+            {
+                "personagem": "Zelador",
+                "texto": "Eita, perdão por ficar no seu caminho...",
+                "sprite": "zeladorconstrangido"
+            },
 
             {"personagem": "Narrador", "texto": "(Ele se envergonha e começa a apertar o passo de forma apressada.)"},
 
             {"personagem": "Zelador", "texto": "Tenha uma ótima aula!"},
 
-            {"personagem": "Narrador", "texto": "(Você o observa se afastando.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você o observa se afastando.)",
+                "sprite": ""
+            },
 
             {"personagem": "Aluno", "texto": "Sei que posso encontrá-lo sem ajuda!"},
 
@@ -145,14 +203,25 @@ fase_1 = {
             {"personagem": "Narrador", "texto": "(Você reconsidera sua decisão e chama o Zelador antes que ele se afaste.)"},
 
             {"personagem": "Aluno", "texto": "Senhor! Espere um momento!"},
+
             {"personagem": "Narrador", "texto": "(O Zelador para imediatamente e se vira para você.)"},
-            {"personagem": "Zelador", "texto": "Algum problema?"},
+
+            {
+                "personagem": "Zelador",
+                "texto": "Algum problema?",
+                "sprite": "zelador"
+            },
+
             {"personagem": "Aluno", "texto": "Na verdade, eu preciso encontrar alguém..."}
         ],
+
         "proximo": "contar_verdade"
     },
 
     "contar_verdade": {
+        "cenario": "entrada",
+        "sprite": "zelador",
+
         "falas": [
             {"personagem": "Narrador", "texto": "(Você conta a situação em que o CIn se encontra e o motivo mais importante no momento: encontrar o professor Alex.)"},
 
@@ -166,7 +235,11 @@ fase_1 = {
             {"personagem": "Zelador", "texto": "Depois disso, siga mais à frente e vire novamente à esquerda."},
             {"personagem": "Zelador", "texto": "Muito provavelmente, ele estará na copa."},
 
-            {"personagem": "Narrador", "texto": "(Ele sorri, um pouco envergonhado.)"}
+            {
+                "personagem": "Narrador",
+                "texto": "(Ele sorri, um pouco envergonhado.)",
+                "sprite": "zeladorenvergonhado"
+            }
         ],
 
         "opcoes": [
@@ -186,45 +259,89 @@ fase_1 = {
     },
 
     "acreditar": {
+        "cenario": "entrada",
+        "sprite": "zeladorenvergonhado",
+
         "falas": [
             {"personagem": "Narrador", "texto": "Você oferece um sorriso radiante para o Zelador."},
 
             {"personagem": "Aluno", "texto": "O senhor salvou minha pele! Te agradeço muito pela ajuda!"},
 
             {"personagem": "Narrador", "texto": "(Você acena e se despede dele, já apressando os passos.)"},
-            {"personagem": "Narrador", "texto": "(O Zelador acena de longe, feliz por ter ajudado.)"},
+
+            {
+                "personagem": "Narrador",
+                "texto": "(O Zelador acena de longe, feliz por ter ajudado.)",
+                "sprite": ""
+            },
+
             {"personagem": "Narrador", "texto": "(Ele não para de pensar no quanto te deixou feliz por ter lhe ajudado.)"}
         ],
+
         "proximo": "encontro_alex"
     },
 
     "nao_acreditar": {
+        "cenario": "entrada",
+        "sprite": "zeladorenvergonhado",
+
         "falas": [
             {"personagem": "Aluno", "texto": "Tem certeza? Acho que ele deve estar em outro lugar..."},
 
             {"personagem": "Narrador", "texto": "(O Zelador perde o sorriso por um instante.)"},
 
-            {"personagem": "Zelador", "texto": "Bem... Foi onde eu o vi pela última vez. Mas você quem sabe."},
+            {
+                "personagem": "Zelador",
+                "texto": "Bem... Foi onde eu o vi pela última vez. Mas você quem sabe.",
+                "sprite": "zelador"
+            },
 
-            {"personagem": "Narrador", "texto": "(Você se despede e decide procurar Alex por conta própria.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você se despede e decide procurar Alex por conta própria.)",
+                "sprite": ""
+            },
 
             {"personagem": "Aluno", "texto": "Sei que posso encontrá-lo sem ajuda!"},
 
-            {"personagem": "Narrador", "texto": "(Você corre para todos os lados do campus. Procura na Área II e entra em vários blocos.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você corre para todos os lados do campus. Procura na Área II e entra em vários blocos.)",
+                "cenario": "preto",
+                "sprite": ""
+            },
+
             {"personagem": "Narrador", "texto": "(Apesar de seus esforços, não encontra Alex em canto algum.)"},
             {"personagem": "Narrador", "texto": "(Sua última aula está cada vez mais próxima.)"},
-            {"personagem": "Narrador", "texto": "(Depois de muito procurar, você decide voltar para o Bloco A.)"},
+
+            {
+                "personagem": "Narrador",
+                "texto": "(Depois de muito procurar, você decide voltar para o Bloco A.)",
+                "cenario": "entrada"
+            },
+
             {"personagem": "Aluno", "texto": "Talvez eu devesse ter acreditado nele..."},
 
             {"personagem": "Narrador", "texto": "(Sem outras alternativas, você decide seguir as orientações do Zelador.)"}
         ],
+
         "proximo": "encontro_alex"
     },
 
     "encontro_alex": {
+        "cenario": "preto",
+        "sprite": "",
+
         "falas": [
             {"personagem": "Narrador", "texto": "(Você segue rapidamente até a copa do Bloco A.)"},
-            {"personagem": "Narrador", "texto": "(Imediatamente, à sua frente, você encontra Alex.)"},
+
+            {
+                "personagem": "Narrador",
+                "texto": "(Imediatamente, à sua frente, você encontra Alex.)",
+                "cenario": "copa",
+                "sprite": "alex"
+            },
+
             {"personagem": "Narrador", "texto": "(Ele parece estar ocupado.)"}
         ],
 
@@ -245,6 +362,9 @@ fase_1 = {
     },
 
     "ignorar_alex": {
+        "cenario": "copa",
+        "sprite": "",
+
         "falas": [
             {"personagem": "Narrador", "texto": "(Você decide não incomodá-lo.)"},
             {"personagem": "Narrador", "texto": "(Você não quer atrapalhar o que quer que ele esteja fazendo.)"},
@@ -252,7 +372,11 @@ fase_1 = {
 
             {"personagem": "Aluno", "texto": "Sei que posso encontrá-lo sem ajuda!"},
 
-            {"personagem": "Narrador", "texto": "(Antes que você consiga sair do refeitório, Alex percebe sua presença.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Antes que você consiga sair do refeitório, Alex percebe sua presença.)",
+                "sprite": "alex"
+            },
 
             {"personagem": "Alex", "texto": "Ei! Já está indo embora?"},
 
@@ -262,10 +386,14 @@ fase_1 = {
 
             {"personagem": "Alex", "texto": "Não se preocupe. Aconteceu alguma coisa?"}
         ],
+
         "proximo": "conversa_alex"
     },
 
     "falar_alex": {
+        "cenario": "copa",
+        "sprite": "alex",
+
         "falas": [
             {"personagem": "Aluno", "texto": "Boa tarde, professor..."},
 
@@ -279,10 +407,14 @@ fase_1 = {
 
             {"personagem": "Narrador", "texto": "(Você coça a nuca.)"}
         ],
+
         "proximo": "conversa_alex"
     },
 
     "conversa_alex": {
+        "cenario": "copa",
+        "sprite": "alex",
+
         "falas": [
             {"personagem": "Aluno", "texto": "É que eu preciso muito falar com o senhor!"},
 
@@ -312,33 +444,52 @@ fase_1 = {
     },
 
     "nao_perguntar": {
+        "cenario": "copa",
+        "sprite": "alex",
+
         "falas": [
             {"personagem": "Narrador", "texto": "(Você acena com a cabeça e sorri de volta.)"},
 
             {"personagem": "Aluno", "texto": "Agradeço pela ajuda!"},
 
-            {"personagem": "Narrador", "texto": "(Você começa a sair disparado à procura de Stefan.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você começa a sair disparado à procura de Stefan.)",
+                "sprite": ""
+            },
 
             {"personagem": "Alex", "texto": "Opa! Espere um pouco!"},
             {"personagem": "Alex", "texto": "O Bloco A possui muitas salas. Você vai acabar perdendo seu tempo procurando por ele."},
 
-            {"personagem": "Narrador", "texto": "(Você para e volta sua atenção para Alex.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você para e volta sua atenção para Alex.)",
+                "sprite": "alex"
+            },
 
             {"personagem": "Alex", "texto": "Deixe-me explicar onde exatamente o vi."}
         ],
+
         "proximo": "localizacao_stefan"
     },
 
     "pedir_detalhes": {
+        "cenario": "copa",
+        "sprite": "alex",
+
         "falas": [
             {"personagem": "Aluno", "texto": "Mas, onde exatamente o senhor o viu?"},
 
             {"personagem": "Narrador", "texto": "(Você indaga Alex, na tentativa de ter mais informações.)"}
         ],
+
         "proximo": "localizacao_stefan"
     },
 
     "localizacao_stefan": {
+        "cenario": "copa",
+        "sprite": "alex",
+
         "falas": [
             {"personagem": "Alex", "texto": "Bom, então..."},
             {"personagem": "Alex", "texto": "Quando entrei no Bloco, o avistei dentro do Laboratório de Hardware."},
@@ -353,18 +504,27 @@ fase_1 = {
             {"personagem": "Aluno", "texto": "Te agradeço de coração, Alex!"},
             {"personagem": "Aluno", "texto": "Você ajudou muito!"},
 
-            {"personagem": "Narrador", "texto": "(Você vira rapidamente depois de acenar e se despedir de Alex.)"},
+            {
+                "personagem": "Narrador",
+                "texto": "(Você vira rapidamente depois de acenar e se despedir de Alex.)",
+                "sprite": ""
+            },
 
             {"personagem": "Aluno", "texto": "Finalmente... Stefan, aí vou eu!"}
         ],
+
         "proximo": "fase_2"
     },
 
     "fase_2": {
+        "cenario": "preto",
+        "sprite": "",
+
         "falas": [
-            {"personagem": "Sistema", "texto": "Fase 1 concluída!"}
+            {"personagem": " ", "texto": "Fase 1 concluída!"}
         ],
+
         "fim": True,
-        "proxima_fase": 2
+        "proxima_fase": "sd"
     }
 }
