@@ -47,11 +47,14 @@ class CenaIP(CenaBase):
         #'Lista' do pygame com todas as chaves atualmente pressionadas
         self._keys:pygame.key.ScancodeWrapper = pygame.key.get_pressed()
 
-        #Sprite do jogador, do plano de fundo e das plataformas extras respectivamente
+        #Sprite do jogador, do plano de fundo e mais
         self._jogador_sprite:pygame.Surface = carregar_imagem("sprites/personagens/player_v1.png", self._jogador.retangulo().size)
         self._fundo_sprite = carregar_imagem("mapas/mapa_ip.png", None, True)
         self._fundo_sprite = pygame.transform.scale_by(self._fundo_sprite, 2.5)
         self._piso_sprite = carregar_imagem("mapas/platform1.png")
+        self._navin = carregar_imagem('sprites/personagens/Navin.png')
+        self._marcio = carregar_imagem('sprites/personagens/marcio.png')
+        self._marcio = pygame.transform.scale_by(self._marcio, 0.8)
 
         #Atributo para que o sprite do jogador mude de direção
         self._flip:bool = True
@@ -61,9 +64,17 @@ class CenaIP(CenaBase):
         self._interagir_solto:bool = True
         self._menu_aberto:bool = False
         self._portal_aberto_nome:str | None = None
+        self._caixa_1_hover:bool = False
+        self._caixa_2_hover:bool = False
 
         #Atributo para caso o jogador escolha o walljump
         self._pulo_parede:bool = False
+
+        self._counter:int = 0
+
+        self._vitoria:bool = False
+
+        self._derrota:bool = False
 
 
     def processar_eventos(self, eventos: list[pygame.event.Event]) -> None:
@@ -82,7 +93,6 @@ class CenaIP(CenaBase):
             #Se o botão de interação foi solto, permitir que seja usado novamente (evitar ficar abrindo e fechando o menu)
             if event.type == pygame.KEYUP and event.__dict__['key'] == 101:
 
-                print(self._jogador.get_pos())
                 self._interagir_solto = True
 
             #Se o menu estiver aberto, checar pelo mouse para selecionar upgrades
@@ -91,6 +101,17 @@ class CenaIP(CenaBase):
                 #Hitboxes das opções
                 caixa_1 = pygame.rect.Rect((132, 138), (360, 340))
                 caixa_2 = pygame.rect.Rect((532, 138), (360, 340))
+
+                if caixa_1.collidepoint(pygame.mouse.get_pos()):
+                    self._caixa_1_hover = True
+                else:
+                    self._caixa_1_hover = False
+
+
+                if caixa_2.collidepoint(pygame.mouse.get_pos()):
+                    self._caixa_2_hover = True
+                else:
+                    self._caixa_2_hover = False
 
                 #Se houver um click do mouse
                 if event.type == pygame.MOUSEBUTTONDOWN:
@@ -104,6 +125,13 @@ class CenaIP(CenaBase):
                             self._qnt_pulo_max = 2
                             self._portais[1]._utilizado = True
 
+                        if self._portal_aberto_nome == '2' and self._portais[2]._utilizado == False:
+
+                            self._vitoria = True
+                            self._portais[2]._utilizado = True
+                            self._counter = 0
+                            
+
                         self._menu_aberto = False
 
                     elif caixa_2.collidepoint(pygame.mouse.get_pos()):
@@ -114,6 +142,12 @@ class CenaIP(CenaBase):
                         if self._portal_aberto_nome == '1' and self._portais[1]._utilizado == False:
                             self._pulo_parede = True
                             self._portais[1]._utilizado = True
+
+                        if self._portal_aberto_nome == '2' and self._portais[2]._utilizado == False:
+
+                            self._derrota = True
+                            self._portais[2]._utilizado = True
+                            self._counter = 0
 
                         self._menu_aberto = False
 
@@ -148,7 +182,17 @@ class CenaIP(CenaBase):
                     else:
                         self._portal_aberto_nome = None
 
-                    print(self._portal_aberto_nome)
+        self._counter += 1
+
+        if (self._vitoria or self._derrota) and self._counter > 180:
+
+            if self._vitoria:
+
+                self.proxima_cena = 'vitoria'
+
+            else:
+
+                self.proxima_cena = 'derrota'
 
     def atualizar(self, dt: float) -> None:
 
@@ -167,30 +211,50 @@ class CenaIP(CenaBase):
 
             #Se o jogador tiver o walljump, checar se ele está encostado em uma parede para restaurar os pulos
             if self._pulo_parede:
-                for piso in self._apenas_pisos:
+
+                result:bool = False
+
+                copia_esquerda:pygame.Rect = self._jogador.retangulo().copy() #É feita uma cópia do retângulo do objeto, e ele é movido duas unidades à esquerda
+
+                copia_esquerda.centerx -= 2
+
+                for piso in self._apenas_pisos[2:]: #Para cada piso, é checada a colisão entre o retângulo rebaixado e o piso. Se houver alguma colisão, o resultado é True
+
+                    if piso.checar_colisao(copia_esquerda):
+
+                        result = True
+
+                copia_direita:pygame.Rect = self._jogador.retangulo().copy()
+
+                copia_direita.centerx += 2
+
+                for piso in self._apenas_pisos[2:]:
+
+                    if piso.checar_colisao(copia_direita):
+
+                        result = True
+
+                    result
+
+                if result and self._movimento_horizontal != 0:
                     #Se o jogador estiver encostado numa parede, limitar a velocidade vertical de queda e restaurar pulos
-                    hitbox_esquerda = self._jogador.retangulo()
-                    hitbox_direita = hitbox_esquerda
-
-                    hitbox_esquerda.centerx -= 2
-                    hitbox_direita.centerx += 2
-
-                    if piso.checar_colisao(self._jogador.retangulo()):
-                        if self._jogador._velocidade_vertical > 10:
-                            self._jogador._velocidade_vertical = 10
+                        if self._jogador._velocidade_vertical > 5:
+                            self._jogador._velocidade_vertical = 5
 
                         self._qnt_pulo = self._qnt_pulo_max
 
             #Lidar com a velocidade horizontal. A própria flag determina o sentido do movimento
             self._jogador._velocidade_horizontal = self._movimento_horizontal * self._jogador._velocidade_andar
 
-            #Realizar o movimento horizontal e checar por colisões
-            self._jogador.mover_horizontal()
-            checar_empurrar_horizontal(self._jogador, self._apenas_pisos)
+            #Se um estado final não foi atingido, andar
+            if not (self._derrota or self._vitoria):
+                #Realizar o movimento horizontal e checar por colisões
+                self._jogador.mover_horizontal()
+                checar_empurrar_horizontal(self._jogador, self._apenas_pisos)
 
-            #Realizar o movimento vertical e checar por colisões
-            self._jogador.mover_vertical()
-            checar_empurrar_vertical(self._jogador, self._apenas_pisos, True)
+                #Realizar o movimento vertical e checar por colisões
+                self._jogador.mover_vertical()
+                checar_empurrar_vertical(self._jogador, self._apenas_pisos, True)
 
             #Zerar input de movimentação para que o jogador pare quando os botões sejam soltos
             self._movimento_vertical = 0
@@ -199,8 +263,8 @@ class CenaIP(CenaBase):
 
     def desenhar(self, tela: pygame.Surface) -> None:
 
-        #Se o menu não estiver aberto, permitir que o sprite vire de lado de acordo com as teclas pressionadas
-        if not self._menu_aberto:
+        #Se o menu não estiver aberto ou o final não foi alcançado, permitir que o sprite vire de lado de acordo com as teclas pressionadas
+        if not (self._menu_aberto or self._vitoria or self._derrota):
 
             if teclado_direita(self._keys) and self._flip:
                 self._jogador_sprite = pygame.transform.flip(self._jogador_sprite, True, False)
@@ -218,6 +282,19 @@ class CenaIP(CenaBase):
 
         #Colocar o plano de fundo na lista
         elementos.append((self._fundo_sprite, self._fundo_sprite.get_rect(topleft = (0,0))))
+
+        if self._derrota:
+
+            self._jogador_sprite = pygame.transform.scale_by(self._jogador_sprite, 0.97)
+            self._marcio = pygame.transform.scale_by(self._marcio, 0.97)
+
+        if self._vitoria:
+
+            self._navin = pygame.transform.scale_by(self._navin, 0.97)
+
+        elementos.append((self._navin, self._navin.get_rect(midbottom = (7000, 300))))
+
+        elementos.append((self._marcio, self._marcio.get_rect(midbottom = (7240, 220))))
 
         #Para os pisos além dos nativos ao plano de fundo, colocar na lista a imagem de uma plataforma
         for piso in self._pisos:
@@ -242,6 +319,22 @@ class CenaIP(CenaBase):
 
             tela.blit(elemento[0], elemento[1].topleft - deslocamento)
 
+        if self._menu_aberto:
+
+            self._counter -= 1
+
+        timer_fonte = carregar_fonte(30)
+
+        if not (self._vitoria or self._derrota):
+            timer = timer_fonte.render(f"{(240 * 60 - self._counter)/60:.2f}", True, "#FF0000")
+            mensagem = timer_fonte.render(' segundos até Navin te derrotar!', True, '#FF0000')
+
+            if self._counter > 240 * 60 and not self._vitoria:
+                self._counter = 0
+                self._derrota = True
+
+            tela.blit(timer, timer.get_rect(topleft = (5, 5)))
+            tela.blit(mensagem, mensagem.get_rect(topleft = (68, 5)))
 
         #Se o menu estiver aberto, desenhar a UI dele
         if self._menu_aberto:
@@ -264,9 +357,27 @@ class CenaIP(CenaBase):
                         caixa_1 = pygame.rect.Rect((132, 138), (360, 340))
                         caixa_2 = pygame.rect.Rect((532, 138), (360, 340))
 
+                        caixa_1_selecionada = pygame.rect.Rect((127, 133), (370, 350))
+                        caixa_2_selecionada = pygame.rect.Rect((527, 133), (370, 350))
+
+                        if self._caixa_1_hover:
+                            pygame.draw.rect(tela, "#48E8DB", caixa_1_selecionada)
+
+                        if self._caixa_2_hover:
+                            pygame.draw.rect(tela, "#48E8DB", caixa_2_selecionada)
+
+
                         pygame.draw.rect(tela, "#48E88B", caixa_1)
                         pygame.draw.rect(tela, "#48E88B", caixa_2)
 
+                        icone_1 = portal.icone_1(None)
+                        icone_2 = portal.icone_2(None)
+
+                        icone_1 = pygame.transform.scale_by(icone_1, 5)
+                        icone_2 = pygame.transform.scale_by(icone_2, 5)
+
+                        tela.blit(icone_1, icone_1.get_rect(center = caixa_1.center))
+                        tela.blit(icone_2, icone_2.get_rect(center = caixa_2.center))
                         tela.blit(explicacao, explicacao.get_rect(center = (512, 100)))
                         tela.blit(opcao_1, opcao_1.get_rect(center = (caixa_1.centerx, 450)))
                         tela.blit(opcao_2, opcao_2.get_rect(center = (caixa_2.centerx, 450)))
