@@ -12,10 +12,10 @@ from src.cenas.cena_ip import CenaIP
 from src.cenas.cena_cad import CenaCAD
 
 # Tocar a música de fundo do jogo
-def tocar_musica(nome_arquivo, volume = 1): # função que vai tocar as músicas de fundo
+def tocar_musica(nome_arquivo, estado:EstadoDoJogo): # função que vai tocar as músicas de fundo
     pygame.mixer.music.fadeout(500) # faz a musica anterior parar sem um corte brusco
     pygame.mixer.music.load(nome_arquivo) # carrega o arquivo da musica
-    pygame.mixer.music.set_volume(volume) # define o volume da musica
+    pygame.mixer.music.set_volume(estado.volume_musica) # define o volume da musica
     pygame.mixer.music.play(-1) # o -1 serve para que a música toque em loop caso acabe
 
 def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
@@ -30,23 +30,23 @@ def criar_cena(nome: str, estado: EstadoDoJogo) -> CenaBase:
     if nome == "config":
         return TelaConfig(estado)
     if nome == "inicio":
-        tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg")
+        tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg", estado)
         return TelaInicial(estado)
     if nome == "cad":
-        tocar_musica("assets/trilha sonora/Fase 1.mp3.mpeg") # seleciona a musica a ser tocada
+        tocar_musica("assets/trilha sonora/Fase 1.mp3.mpeg", estado) # seleciona a musica a ser tocada
         return CenaCAD(estado)
     if nome == "sd":
-        tocar_musica("assets/trilha sonora/Fase 2.mp3.mpeg") # seleciona a musica a ser tocada
+        tocar_musica("assets/trilha sonora/Fase 2.mp3.mpeg", estado) # seleciona a musica a ser tocada
         return CenaSD(estado)
     if nome == "md":
-        tocar_musica("assets/trilha sonora/Fase 3.mp3.mpeg") # seleciona a musica a ser tocada
+        tocar_musica("assets/trilha sonora/Fase 3.mp3.mpeg", estado) # seleciona a musica a ser tocada
         return CenaMD(estado)
     if nome == "ip":
-        tocar_musica("assets/trilha sonora/Fase 4.mp3.mpeg") # seleciona a musica a ser tocada
+        tocar_musica("assets/trilha sonora/Fase 4.mp3.mpeg", estado) # seleciona a musica a ser tocada
         return CenaIP(estado)
     
     # Exibe a tela final do jogo + música de fundo (a música tema do game)
-    tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg")
+    tocar_musica("assets/trilha sonora/Menu Theme.mp3.mpeg", estado)
     return CenaPlaceholder(
         estado, "FIM", "VITÓRIAA!", "Todos os professores foram salvos (fim do MVP)", None,
         caminho_sprite="sprites/personagens/player_v1.png",
